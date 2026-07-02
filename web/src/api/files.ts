@@ -1,0 +1,47 @@
+import request from './request'
+
+export const filesApi = {
+  listFiles(folderId: number, path?: string, page?: number, pageSize?: number) {
+    return request.get('/files/list', {
+      params: { folder_id: folderId, path, page, page_size: pageSize },
+    }) as Promise<any>
+  },
+
+  getFileInfo(folderId: number, path: string) {
+    return request.get('/files/info', {
+      params: { folder_id: folderId, path },
+    }) as Promise<any>
+  },
+
+  getDownloadUrl(folderId: number, path: string) {
+    return request.get('/files/download', {
+      params: { folder_id: folderId, path },
+    }) as Promise<any>
+  },
+
+  getPreviewUrl(folderId: number, path: string) {
+    return request.get('/files/preview', {
+      params: { folder_id: folderId, path },
+    }) as Promise<any>
+  },
+}
+
+export const accessApi = {
+  unlock(code: string) {
+    return request.post('/access/unlock', { code }) as Promise<any>
+  },
+}
+
+export const userApi = {
+  updateProfile(data: { email?: string }) {
+    return request.put('/user/profile', data) as Promise<any>
+  },
+
+  changePassword(data: { old_password: string; new_password: string }) {
+    return request.put('/user/password', data) as Promise<any>
+  },
+
+  getMyLogs(params?: { page?: number; page_size?: number }) {
+    return request.get('/user/logs', { params }) as Promise<any>
+  },
+}

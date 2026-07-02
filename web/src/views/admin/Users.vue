@@ -1,0 +1,184 @@
+<template>
+  <div class="users-page">
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <h3 style="margin:0">{{ $t('admin.users.title') }}</h3>
+          <el-button type="primary" @click="showCreateDialog">{{ $t('admin.users.createUser') }}</el-button>
+        </div>
+      </template>
+
+      <div class="toolbar">
+        <el-input v-model="search" :placeholder="$t('common.search')" clearable style="width:250px" @input="loadUsers" />
+        <el-select v-model="roleFilter" :placeholder="$t('admin.users.role')" clearable @change="loadUsers" style="width:120px">
+          <el-option :label="$t('admin.users.admin')" value="admin" />
+          <el-option :label="$t('admin.users.user')" value="user" />
+        </el-select>
+      </div>
+
+      <el-table :data="users" v-loading="loading" stripe>
+        <el-table-column prop="id" label="ID" width="60" />
+        <el-table-column prop="username" :label="$t('admin.users.username')" width="150" />
+        <el-table-column prop="email" :label="$t('admin.users.email')" width="200" />
+        <el-table-column prop="role" :label="$t('admin.users.role')" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.role === 'admin' ? 'danger' : 'info'" size="small">{{ row.role }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" :label="$t('admin.users.status')" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'active' ? 'success' : 'warning'" size="small">{{ row.status }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('admin.users.created')" width="180">
+          <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
+        </el-table-column>
+        <el-table-column :label="$t('admin.users.actions')" width="200">
+          <template #default="{ row }">
+            <el-button type="primary" link size="small" @click="showEditDialog(row as User)">{{ $t('common.edit') }}</el-button>
+            <el-popconfirm :title="$t('popconfirm.deleteUser')" @confirm="deleteUser(row.id)">
+              <template #reference>
+                <el-button type="danger" link size="small">{{ $t('common.delete') }}</el-button>
+              </template>
+            </el-popconfirm>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pagination" v-if="total > pageSize">
+        <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="loadUsers" />
+      </div>
+    </el-card>
+
+    <el-dialog v-model="dialogVisible" :title="isEdit ? $t('admin.users.editUser') : $t('admin.users.createUser')" width="500px">
+      <el-form :model="form" label-width="100px">
+        <el-form-item :label="$t('admin.users.username')" v-if="!isEdit">
+          <el-input v-model="form.username" />
+        </el-form-item>
+        <el-form-item :label="$t('admin.users.password')" :required="!isEdit">
+          <el-input v-model="form.password" type="password" :placeholder="isEdit ? $t('admin.users.keepCurrent') : ''" />
+        </el-form-item>
+        <el-form-item :label="$t('admin.users.email')">
+          <el-input v-model="form.email" />
+        </el-form-item>
+        <el-form-item :label="$t('admin.users.role')">
+          <el-select v-model="form.role">
+            <el-option :label="$t('admin.users.user')" value="user" />
+            <el-option :label="$t('admin.users.admin')" value="admin" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('admin.users.status')" v-if="isEdit">
+          <el-select v-model="form.status">
+            <el-option :label="$t('admin.users.active')" value="active" />
+            <el-option :label="$t('admin.users.disabled')" value="disabled" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitting">{{ isEdit ? $t('common.update') : $t('common.create') }}</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue'
+import { adminApi } from '@/api/admin'
+import { formatDate } from '@/utils/format'
+import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
+import type { User } from '@/types'
+
+const { t } = useI18n()
+const users = ref<User[]>([])
+const loading = ref(false)
+const page = ref(1)
+const pageSize = 20
+const total = ref(0)
+const search = ref('')
+const roleFilter = ref('')
+const dialogVisible = ref(false)
+const isEdit = ref(false)
+const editId = ref(0)
+const submitting = ref(false)
+
+const form = reactive({ username: '', password: '', email: '', role: 'user', status: 'active' })
+
+async function loadUsers() {
+  loading.value = true
+  try {
+    const res = await adminApi.getUsers({ page: page.value, page_size: pageSize, search: search.value, role: roleFilter.value })
+    if (res.code === 0) {
+      users.value = res.data.users || []
+      total.value = res.data.total || 0
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+function showCreateDialog() {
+  isEdit.value = false
+  form.username = ''
+  form.password = ''
+  form.email = ''
+  form.role = 'user'
+  form.status = 'active'
+  dialogVisible.value = true
+}
+
+function showEditDialog(user: User) {
+  isEdit.value = true
+  editId.value = user.id
+  form.username = user.username
+  form.password = ''
+  form.email = user.email
+  form.role = user.role
+  form.status = user.status
+  dialogVisible.value = true
+}
+
+async function submitForm() {
+  submitting.value = true
+  try {
+    if (isEdit.value) {
+      const data: any = { email: form.email, role: form.role, status: form.status }
+      if (form.password) data.password = form.password
+      await adminApi.updateUser(editId.value, data)
+      ElMessage.success(t('admin.users.userUpdated'))
+    } else {
+      if (!form.username || !form.password) {
+        ElMessage.warning(t('admin.users.usernamePasswordRequired'))
+        return
+      }
+      await adminApi.createUser({ username: form.username, password: form.password, email: form.email, role: form.role })
+      ElMessage.success(t('admin.users.userCreated'))
+    }
+    dialogVisible.value = false
+    loadUsers()
+  } catch {
+    ElMessage.error(t('common.operationFailed'))
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function deleteUser(id: number) {
+  try {
+    await adminApi.deleteUser(id)
+    ElMessage.success(t('admin.users.userDeleted'))
+    loadUsers()
+  } catch {
+    ElMessage.error(t('admin.users.deleteFailed'))
+  }
+}
+
+onMounted(loadUsers)
+</script>
+
+<style scoped>
+.card-header { display: flex; align-items: center; justify-content: space-between; }
+.toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+.pagination { margin-top: 16px; display: flex; justify-content: center; }
+</style>

@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build output
+server/dist/
+server/tmp/
+web/dist/
+
+# Compiled binaries
+*.exe
+*.dll
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Alist data (runtime)
+alist/data/
+
+# Coverage
+coverage/
+*.out
+
+# Temp
+.scratch/*/tmp/
+
+# Qoder IDE
+.qoder/

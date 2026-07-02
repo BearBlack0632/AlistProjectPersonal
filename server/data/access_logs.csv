@@ -1,0 +1,4 @@
+id,user_id,folder_id,action,file_path,ip_address,user_agent,status_code,created_at
+1,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,0001-01-01 00:00:00 +0000 UTC
+2,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,0001-01-01 00:00:00 +0000 UTC
+3,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,0001-01-01 00:00:00 +0000 UTC
