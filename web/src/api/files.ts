@@ -45,3 +45,9 @@ export const userApi = {
     return request.get('/user/logs', { params }) as Promise<any>
   },
 }
+
+export const appearanceApi = {
+  get() {
+    return request.get('/appearance') as Promise<any>
+  },
+}

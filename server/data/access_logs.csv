@@ -1,4 +1,50 @@
 id,user_id,folder_id,action,file_path,ip_address,user_agent,status_code,created_at
-1,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,0001-01-01 00:00:00 +0000 UTC
-2,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,0001-01-01 00:00:00 +0000 UTC
-3,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,0001-01-01 00:00:00 +0000 UTC
+1,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,
+2,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,
+3,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,
+4,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,
+5,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,
+6,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,
+7,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,
+8,1,,PUT /api/admin/settings,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,
+9,1,,POST /api/admin/codes,,::1,Mozilla/5.0,201,2026-07-02T15:08:31+08:00
+10,1,,PUT /api/admin/settings,,::1,Mozilla/5.0,200,2026-07-02T15:08:46+08:00
+1,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,
+2,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,
+3,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,
+4,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,
+5,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,
+6,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,
+7,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,
+8,1,,PUT /api/admin/settings,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,
+9,1,,POST /api/admin/codes,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,201,2026-07-02T15:08:31+08:00
+10,1,,PUT /api/admin/settings,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,200,2026-07-02T15:08:46+08:00
+11,1,,POST /api/admin/codes,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,201,2026-07-02T15:12:06+08:00
+12,1,,PUT /api/admin/settings,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,200,2026-07-02T15:12:06+08:00
+13,1,,POST /api/admin/codes,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,201,2026-07-02T15:18:24+08:00
+14,1,,PUT /api/admin/settings,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,200,2026-07-02T15:18:24+08:00
+15,,,GET /api/appearance,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T15:35:09+08:00
+16,,,GET /api/appearance,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T16:32:34+08:00
+17,,,GET /api/settings/public,,::1,curl/7.55.1,404,2026-07-02T16:45:09+08:00
+18,,,GET /api/settings/public,,::1,curl/7.55.1,404,2026-07-02T16:45:12+08:00
+19,,,GET /api/admin/monitor/services,,::1,curl/7.55.1,401,2026-07-02T17:02:28+08:00
+20,,,GET /api/admin/monitor/tunnel,,::1,curl/7.55.1,401,2026-07-02T17:02:35+08:00
+21,,,GET /api/admin/monitor/access,,::1,curl/7.55.1,401,2026-07-02T17:02:35+08:00
+22,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,2026-07-02T17:13:53+08:00
+23,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,2026-07-02T17:13:53+08:00
+24,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,2026-07-02T17:54:13+08:00
+25,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,2026-07-02T17:54:13+08:00
+26,,,GET /api/admin/monitor/tunnel/status,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:33:39+08:00
+27,,,GET /api/admin/monitor/tunnel/status,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:34:01+08:00
+28,,,GET /api/admin/monitor/tunnel/status,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:34:11+08:00
+29,,,GET /api/admin/monitor/tunnel/status,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:34:19+08:00
+30,,,GET /api/admin/monitor/tunnel/status,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:34:49+08:00
+31,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",400,2026-07-02T18:37:15+08:00
+32,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-02T18:43:09+08:00
+33,,,GET /,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:43:27+08:00
+34,,,GET /favicon.ico,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-02T18:43:28+08:00
+35,1,,POST /api/admin/users,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",201,2026-07-03T10:58:17+08:00
+36,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T10:58:31+08:00
+37,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T11:15:09+08:00
+38,1,,POST /api/admin/monitor/tunnel/stop,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T11:16:32+08:00
+39,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T11:16:34+08:00

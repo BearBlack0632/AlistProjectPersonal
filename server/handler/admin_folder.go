@@ -59,7 +59,7 @@ func (h *AdminFolderHandler) List(c *gin.Context) {
 
 func (h *AdminFolderHandler) Create(c *gin.Context) {
 	var req createFolderRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -90,7 +90,7 @@ func (h *AdminFolderHandler) Update(c *gin.Context) {
 	folder := database.Store.Folders.ToModel(rec)
 
 	var req updateFolderRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -154,7 +154,7 @@ func (h *AdminFolderHandler) SetVisibility(c *gin.Context) {
 	}
 
 	var req visibilityRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -189,7 +189,7 @@ func (h *AdminFolderHandler) Files(c *gin.Context) {
 
 	files, err := h.alistClient.ListFiles(folder.AlistPath, page, pageSize)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to list files: "+err.Error())
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to list files")
 		return
 	}
 	middleware.RespondSuccess(c, files)

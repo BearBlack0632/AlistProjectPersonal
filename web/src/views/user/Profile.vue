@@ -1,46 +1,42 @@
 <template>
   <div class="profile-page">
-    <el-row :gutter="20">
-      <el-col :span="12">
-        <el-card>
-          <template #header><h3 style="margin:0">{{ $t('profile.title') }}</h3></template>
-          <el-form :model="profileForm" label-width="120px">
-            <el-form-item :label="$t('auth.username')">
-              <el-input :value="authStore.username" disabled />
-            </el-form-item>
-            <el-form-item :label="$t('auth.email')">
-              <el-input v-model="profileForm.email" :placeholder="$t('auth.email')" />
-            </el-form-item>
-            <el-form-item :label="$t('profile.role')">
-              <el-tag :type="authStore.isAdmin ? 'danger' : 'info'">{{ authStore.user?.role }}</el-tag>
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="updateProfile" :loading="saving">{{ $t('profile.saveProfile') }}</el-button>
-            </el-form-item>
-          </el-form>
-        </el-card>
-      </el-col>
+    <div class="profile-grid">
+      <el-card>
+        <template #header><h3 style="margin:0">{{ $t('profile.title') }}</h3></template>
+        <el-form :model="profileForm" label-width="120px">
+          <el-form-item :label="$t('auth.username')">
+            <el-input :value="authStore.username" disabled />
+          </el-form-item>
+          <el-form-item :label="$t('auth.email')">
+            <el-input v-model="profileForm.email" :placeholder="$t('auth.email')" />
+          </el-form-item>
+          <el-form-item :label="$t('profile.role')">
+            <el-tag :type="authStore.isAdmin ? 'danger' : 'info'">{{ authStore.user?.role }}</el-tag>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="updateProfile" :loading="saving">{{ $t('profile.saveProfile') }}</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
 
-      <el-col :span="12">
-        <el-card>
-          <template #header><h3 style="margin:0">{{ $t('profile.changePassword') }}</h3></template>
-          <el-form :model="passwordForm" label-width="140px">
-            <el-form-item :label="$t('profile.oldPassword')">
-              <el-input v-model="passwordForm.oldPassword" type="password" show-password />
-            </el-form-item>
-            <el-form-item :label="$t('profile.newPassword')">
-              <el-input v-model="passwordForm.newPassword" type="password" show-password />
-            </el-form-item>
-            <el-form-item :label="$t('profile.confirmNewPassword')">
-              <el-input v-model="passwordForm.confirmPassword" type="password" show-password />
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="changePassword" :loading="changing">{{ $t('profile.updatePassword') }}</el-button>
-            </el-form-item>
-          </el-form>
-        </el-card>
-      </el-col>
-    </el-row>
+      <el-card>
+        <template #header><h3 style="margin:0">{{ $t('profile.changePassword') }}</h3></template>
+        <el-form :model="passwordForm" label-width="140px">
+          <el-form-item :label="$t('profile.oldPassword')">
+            <el-input v-model="passwordForm.oldPassword" type="password" show-password />
+          </el-form-item>
+          <el-form-item :label="$t('profile.newPassword')">
+            <el-input v-model="passwordForm.newPassword" type="password" show-password />
+          </el-form-item>
+          <el-form-item :label="$t('profile.confirmNewPassword')">
+            <el-input v-model="passwordForm.confirmPassword" type="password" show-password />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="changePassword" :loading="changing">{{ $t('profile.updatePassword') }}</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
   </div>
 </template>
 
@@ -106,4 +102,10 @@ async function changePassword() {
 
 <style scoped>
 .profile-page { padding: 0; }
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
 </style>

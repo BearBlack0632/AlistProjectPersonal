@@ -24,11 +24,27 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
     port: 3200,
+    allowedHosts: ['.loca.lt', '.trycloudflare.com'],
+    headers: {
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+    },
+    hmr: {
+      overlay: true,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => {
+            // Remove Origin header so backend CORS middleware allows the request
+            // when accessed via Cloudflare tunnel (trycloudflare.com / loca.lt)
+            proxyReq.removeHeader('origin')
+          })
+        },
       },
     },
   },

@@ -1,11 +1,18 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"alist-gateway/config"
 	"alist-gateway/database"
+	"alist-gateway/middleware"
 	"alist-gateway/router"
 	"alist-gateway/service"
 )
@@ -17,15 +24,43 @@ func main() {
 		log.Fatalf("Failed to initialize database: %v", err)
 	}
 
+	// Initialize security components
+	accountLockout := middleware.NewAccountLockout(cfg.LockoutThreshold, cfg.LockoutDuration)
+	ipBlockList := middleware.NewIPBlockList(cfg.IPBlockThreshold, cfg.IPBlockWindow, cfg.IPBlockDuration)
+
 	go checkAlistConnection(cfg)
 
 	authService := service.NewAuthService(cfg.JWTSecret, cfg.JWTExpiryHours)
 	alistClient := service.NewAlistClient(cfg.AlistURL, cfg.AlistToken)
+	tunnelManager := service.NewTunnelManager()
 
-	r := router.Setup(cfg, authService, alistClient)
+	r := router.Setup(cfg, authService, alistClient, accountLockout, ipBlockList, tunnelManager)
+
+	srv := &http.Server{
+		Addr:              fmt.Sprintf(":%s", cfg.ServerPort),
+		Handler:           r,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	// Graceful shutdown
+	go func() {
+		quit := make(chan os.Signal, 1)
+		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+		<-quit
+		log.Println("Shutting down server...")
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(ctx); err != nil {
+			log.Printf("Server forced to shutdown: %v", err)
+		}
+	}()
 
 	log.Printf("Gateway server starting on :%s", cfg.ServerPort)
-	if err := r.Run(fmt.Sprintf(":%s", cfg.ServerPort)); err != nil {
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
 }

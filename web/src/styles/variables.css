@@ -1,31 +1,133 @@
 :root {
-  --color-primary: #409eff;
-  --color-success: #67c23a;
-  --color-warning: #e6a23c;
-  --color-danger: #f56c6c;
-  --color-info: #909399;
+  /* Black-Red Theme */
+  --color-primary: #e63946;
+  --color-primary-dark: #b71c1c;
+  --color-primary-light: #ff6b6b;
+  --color-success: #4caf50;
+  --color-warning: #ff9800;
+  --color-danger: #e63946;
+  --color-info: #9e9e9e;
 
-  --bg-color: #f5f7fa;
-  --bg-color-dark: #1d1e1f;
-  --bg-color-overlay: #fff;
+  /* Page background — opaque */
+  --bg-page: #000000;
 
-  --text-color: #303133;
-  --text-color-secondary: #909399;
-  --text-color-placeholder: #c0c4cc;
+  /* Glass Background System — 20% opacity, pure black base */
+  --bg-color: rgba(0, 0, 0, 0.2);
+  --bg-color-dark: rgba(0, 0, 0, 0.2);
+  --bg-color-overlay: rgba(0, 0, 0, 0.2);
+  --bg-color-card: rgba(0, 0, 0, 0.2);
+  --bg-color-sidebar: rgba(0, 0, 0, 0.2);
+  --bg-color-header: rgba(0, 0, 0, 0.2);
 
-  --border-color: #dcdfe6;
-  --border-color-light: #e4e7ed;
+  /* Text Colors */
+  --text-color: #f5f5f5;
+  --text-color-secondary: #b0b0b0;
+  --text-color-placeholder: #666;
+  --text-color-accent: #e63946;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  /* Border Colors */
+  --border-color: rgba(230, 57, 70, 0.2);
+  --border-color-light: rgba(255, 255, 255, 0.08);
 
+  /* Shadows with red glow */
+  --shadow-sm: 0 1px 2px 0 rgba(230, 57, 70, 0.1);
+  --shadow: 0 2px 8px 0 rgba(230, 57, 70, 0.15), 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px -1px rgba(230, 57, 70, 0.2), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
+  --shadow-glow: 0 0 20px rgba(230, 57, 70, 0.3), 0 0 40px rgba(230, 57, 70, 0.1);
+
+  /* Radius */
   --radius-sm: 4px;
-  --radius: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 
+  /* Layout */
   --sidebar-width: 220px;
   --sidebar-collapsed-width: 64px;
   --header-height: 60px;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-blur: 20px;
+  --glass-highlight: rgba(255, 255, 255, 0.06);
 }
+
+/* Sparkle Animation */
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(230, 57, 70, 0.2); }
+  50% { box-shadow: 0 0 20px rgba(230, 57, 70, 0.4), 0 0 40px rgba(230, 57, 70, 0.1); }
+}
+
+@keyframes float-particle {
+  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ===== White-Cyan Theme ===== */
+body.theme-light-cyan {
+  --color-primary: #00acc1;
+  --color-primary-dark: #00838f;
+  --color-primary-light: #4dd0e1;
+  --color-success: #43a047;
+  --color-warning: #fb8c00;
+  --color-danger: #e53935;
+  --color-info: #78909c;
+
+  --bg-page: #f0f2f5;
+
+  --bg-color: rgba(240, 242, 245, 0.2);
+  --bg-color-dark: rgba(224, 224, 224, 0.2);
+  --bg-color-overlay: rgba(255, 255, 255, 0.2);
+  --bg-color-card: rgba(255, 255, 255, 0.2);
+  --bg-color-sidebar: rgba(255, 255, 255, 0.2);
+  --bg-color-header: rgba(255, 255, 255, 0.2);
+
+  --text-color: #1a1a2e;
+  --text-color-secondary: #546e7a;
+  --text-color-placeholder: #90a4ae;
+  --text-color-accent: #00acc1;
+
+  --border-color: rgba(0, 172, 193, 0.2);
+  --border-color-light: rgba(0, 0, 0, 0.08);
+
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
+  --shadow: 0 2px 8px 0 rgba(0, 172, 193, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 16px -1px rgba(0, 172, 193, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-glow: 0 0 20px rgba(0, 172, 193, 0.2), 0 0 40px rgba(0, 172, 193, 0.08);
+
+  --glass-bg: rgba(0, 0, 0, 0.03);
+  --glass-border: rgba(0, 0, 0, 0.1);
+  --glass-blur: 20px;
+  --glass-highlight: rgba(255, 255, 255, 0.3);
+}
+
+body.theme-light-cyan .sparkle-particle {
+  background: var(--color-primary, #00acc1);
+  box-shadow: 0 0 6px var(--color-primary, #00acc1), 0 0 12px rgba(0, 172, 193, 0.2);
+}
+
+body.theme-light-cyan .sparkle-particle.particle-glow {
+  box-shadow: 0 0 10px var(--color-primary, #00acc1), 0 0 20px rgba(0, 172, 193, 0.3), 0 0 30px rgba(0, 172, 193, 0.1);
+}
+
+body.theme-light-cyan .sparkle-particle.particle-drift {
+  box-shadow: 0 0 15px var(--color-primary, #00acc1), 0 0 30px rgba(0, 172, 193, 0.15);
+}
+
+body.theme-light-cyan .sparkle-particle.particle-dust {
+  box-shadow: 0 0 3px var(--color-primary, #00acc1);
+}
+

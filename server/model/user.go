@@ -26,3 +26,17 @@ type User struct {
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
 }
+
+// SafeUser returns a copy of the user with sensitive fields removed.
+func (u User) SafeUser() User {
+	u.PasswordHash = ""
+	return u
+}
+
+// SafeUsers returns a copy of the user slice with sensitive fields removed.
+func SafeUsers(users []User) []User {
+	for i := range users {
+		users[i] = users[i].SafeUser()
+	}
+	return users
+}

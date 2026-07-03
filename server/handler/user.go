@@ -39,7 +39,7 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	user := database.Store.Users.ToModel(rec)
 
 	var req updateProfileRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -53,7 +53,7 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	middleware.RespondSuccess(c, user)
+	middleware.RespondSuccess(c, user.SafeUser())
 }
 
 // ChangePassword changes the current user's password
@@ -69,7 +69,7 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 	user := database.Store.Users.ToModel(rec)
 
 	var req changePasswordRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}

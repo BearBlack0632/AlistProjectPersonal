@@ -50,7 +50,7 @@ func (h *AdminUserHandler) List(c *gin.Context) {
 	users, total := database.Store.Users.ListUsers(search, role, status, page, pageSize)
 
 	middleware.RespondSuccess(c, gin.H{
-		"users": users,
+		"users": model.SafeUsers(users),
 		"total": total,
 		"page":  page,
 		"size":  pageSize,
@@ -60,7 +60,7 @@ func (h *AdminUserHandler) List(c *gin.Context) {
 // Create creates a new user
 func (h *AdminUserHandler) Create(c *gin.Context) {
 	var req createUserRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -95,7 +95,7 @@ func (h *AdminUserHandler) Create(c *gin.Context) {
 		return
 	}
 
-	middleware.RespondCreated(c, user)
+	middleware.RespondCreated(c, user.SafeUser())
 }
 
 // Update updates a user
@@ -114,7 +114,7 @@ func (h *AdminUserHandler) Update(c *gin.Context) {
 	existing := database.Store.Users.ToModel(rec)
 
 	var req updateUserRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -142,7 +142,7 @@ func (h *AdminUserHandler) Update(c *gin.Context) {
 		return
 	}
 
-	middleware.RespondSuccess(c, existing)
+	middleware.RespondSuccess(c, existing.SafeUser())
 }
 
 // Delete deletes a user

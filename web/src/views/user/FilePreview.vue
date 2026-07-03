@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <el-button @click="router.back()">{{ $t('common.back') }}</el-button>
+          <el-button @click="goBack">{{ $t('common.back') }}</el-button>
           <span class="file-name">{{ fileName }}</span>
           <el-button type="primary" @click="download">{{ $t('files.download') }}</el-button>
         </div>
@@ -16,7 +16,7 @@
           <audio v-else-if="isAudio" :src="previewUrl" controls class="preview-audio" />
           <iframe v-else-if="isPdf" :src="previewUrl" class="preview-pdf" />
           <div v-else class="no-preview">
-            <el-icon :size="64" color="#909399"><Document /></el-icon>
+            <el-icon :size="64" color="var(--text-color-secondary, #b0b0b0)"><Document /></el-icon>
             <p>{{ $t('files.previewNotAvailable') }}</p>
             <el-button type="primary" @click="download">{{ $t('files.downloadFile') }}</el-button>
           </div>
@@ -87,6 +87,15 @@ async function download() {
   }
 }
 
+function goBack() {
+  const folderId = route.query.folder_id
+  if (folderId) {
+    router.push({ path: '/files', query: { folder_id: folderId } })
+  } else {
+    router.back()
+  }
+}
+
 onMounted(loadPreview)
 </script>
 
@@ -137,7 +146,7 @@ onMounted(loadPreview)
 
 .no-preview {
   text-align: center;
-  color: #909399;
+  color: var(--text-color-secondary, #b0b0b0);
 }
 
 .no-preview p {

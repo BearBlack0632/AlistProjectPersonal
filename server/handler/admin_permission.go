@@ -28,7 +28,7 @@ type updatePermRequest struct {
 
 func (h *AdminPermissionHandler) Create(c *gin.Context) {
 	var req createPermRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -67,7 +67,7 @@ func (h *AdminPermissionHandler) Update(c *gin.Context) {
 	perm := database.Store.Permissions.ToModel(rec)
 
 	var req updatePermRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}

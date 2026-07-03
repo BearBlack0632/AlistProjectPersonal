@@ -31,7 +31,7 @@
             <el-table-column :label="$t('files.name')" min-width="300">
               <template #default="{ row }">
                 <div class="file-name">
-                  <el-icon :size="18" :color="row.is_dir ? '#409eff' : '#909399'">
+                  <el-icon :size="18" :color="row.is_dir ? 'var(--color-primary, #e63946)' : 'var(--text-color-secondary, #b0b0b0)'">
                     <Folder v-if="row.is_dir" />
                     <Document v-else />
                   </el-icon>
@@ -60,7 +60,7 @@
         <template v-else>
           <div class="grid-view">
             <div v-for="file in filteredFiles" :key="file.name" class="grid-item" @click="handleFileClick(file)">
-              <el-icon :size="48" :color="file.is_dir ? '#409eff' : '#909399'">
+              <el-icon :size="48" :color="file.is_dir ? 'var(--color-primary, #e63946)' : 'var(--text-color-secondary, #b0b0b0)'">
                 <Folder v-if="file.is_dir" />
                 <Document v-else />
               </el-icon>
@@ -184,11 +184,23 @@ onMounted(() => {
   }
 })
 
-watch(() => route.query.folder_id, (newVal) => {
+watch(() => route.query.folder_id, (newVal, oldVal) => {
   if (newVal) {
     folderId.value = Number(newVal)
     currentPath.value = '/'
     loadFiles()
+  }
+})
+
+// Watch for navigation back from preview — restore folder context from route query
+watch(() => route.fullPath, () => {
+  if (route.name === 'FileBrowser') {
+    const fid = route.query.folder_id
+    if (fid && Number(fid) !== folderId.value) {
+      folderId.value = Number(fid)
+      currentPath.value = '/'
+      loadFiles()
+    }
   }
 })
 </script>
@@ -233,7 +245,7 @@ watch(() => route.query.folder_id, (newVal) => {
 }
 
 .grid-item:hover {
-  background: #f5f7fa;
+  background: rgba(230, 57, 70, 0.08);
 }
 
 .grid-file-name {

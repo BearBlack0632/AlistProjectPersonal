@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unsafe"
 )
 
 // CSVStore provides generic CSV-based persistence for any struct slice.
@@ -53,7 +54,11 @@ func (s *CSVStore) Load() error {
 	}
 
 	s.records = make([]map[string]string, 0, len(allRows))
-	for _, row := range allRows {
+	for rowIdx, row := range allRows {
+		// Skip header row(s) — detect by checking if first field equals "id"
+		if rowIdx == 0 || (len(row) > 0 && row[0] == "id") {
+			continue
+		}
 		if len(row) < len(s.headers) {
 			continue
 		}
@@ -271,6 +276,8 @@ func StructToMap(v interface{}) map[string]string {
 	return m
 }
 
+var timeType = reflect.TypeOf(time.Time{})
+
 func formatValue(fv reflect.Value) string {
 	if fv.Kind() == reflect.Ptr {
 		if fv.IsNil() {
@@ -278,17 +285,18 @@ func formatValue(fv reflect.Value) string {
 		}
 		fv = fv.Elem()
 	}
+	// time.Time must be checked before Kind() switch because its Kind is Struct
+	if fv.Type() == timeType {
+		t := fv.Interface().(time.Time)
+		if t.IsZero() {
+			return ""
+		}
+		return t.Format(time.RFC3339)
+	}
 	switch fv.Kind() {
 	case reflect.Uint, reflect.Uint64, reflect.Uint32:
 		return strconv.FormatUint(fv.Uint(), 10)
 	case reflect.Int, reflect.Int64:
-		if fv.Type() == reflect.TypeOf(time.Time{}) {
-			t := fv.Interface().(time.Time)
-			if t.IsZero() {
-				return ""
-			}
-			return t.Format(time.RFC3339)
-		}
 		return strconv.FormatInt(fv.Int(), 10)
 	case reflect.Bool:
 		return strconv.FormatBool(fv.Bool())
@@ -326,6 +334,9 @@ func MapToStruct(m map[string]string, v interface{}) error {
 }
 
 func setField(fv reflect.Value, val string) error {
+	if !fv.CanSet() {
+		return fmt.Errorf("cannot set field")
+	}
 	isPtr := fv.Kind() == reflect.Ptr
 	var target reflect.Value
 	if isPtr {
@@ -340,6 +351,22 @@ func setField(fv reflect.Value, val string) error {
 		target = fv
 	}
 
+	// time.Time has unexported fields, so reflect.Value.Set() panics on it.
+	// We must use unsafe.Pointer to write the value directly to memory.
+	if target.Type() == timeType {
+		ptr := unsafe.Pointer(target.UnsafeAddr())
+		if val == "" {
+			*(*time.Time)(ptr) = time.Time{}
+		} else {
+			t, err := time.Parse(time.RFC3339, val)
+			if err != nil {
+				return err
+			}
+			*(*time.Time)(ptr) = t
+		}
+		return nil
+	}
+
 	switch target.Kind() {
 	case reflect.Uint, reflect.Uint64, reflect.Uint32:
 		if val == "" {
@@ -349,23 +376,11 @@ func setField(fv reflect.Value, val string) error {
 			target.SetUint(n)
 		}
 	case reflect.Int, reflect.Int64:
-		if target.Type() == reflect.TypeOf(time.Time{}) {
-			if val == "" {
-				target.Set(reflect.ValueOf(time.Time{}))
-			} else {
-				t, err := time.Parse(time.RFC3339, val)
-				if err != nil {
-					return err
-				}
-				target.Set(reflect.ValueOf(t))
-			}
+		if val == "" {
+			target.SetInt(0)
 		} else {
-			if val == "" {
-				target.SetInt(0)
-			} else {
-				n, _ := strconv.ParseInt(val, 10, 64)
-				target.SetInt(n)
-			}
+			n, _ := strconv.ParseInt(val, 10, 64)
+			target.SetInt(n)
 		}
 	case reflect.Bool:
 		b, _ := strconv.ParseBool(val)

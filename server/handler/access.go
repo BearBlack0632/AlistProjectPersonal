@@ -26,7 +26,7 @@ type unlockRequest struct {
 
 func (h *AccessHandler) Unlock(c *gin.Context) {
 	var req unlockRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, "access code is required")
 		return
 	}

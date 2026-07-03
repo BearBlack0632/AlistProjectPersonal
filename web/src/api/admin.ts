@@ -123,6 +123,15 @@ export const adminApi = {
     return request.delete(`/admin/storages/${id}`) as Promise<any>
   },
 
+  // Baidu Netdisk OAuth
+  getBaiduAuthUrl() {
+    return request.get('/admin/baidu/auth') as Promise<any>
+  },
+
+  exchangeBaiduCode(code: string) {
+    return request.post('/admin/baidu/callback', { code }) as Promise<any>
+  },
+
   // Files
   uploadFile(file: File, path: string) {
     const formData = new FormData()
@@ -144,5 +153,35 @@ export const adminApi = {
 
   updateSettings(settings: { key: string; value: string }[]) {
     return request.put('/admin/settings', { settings }) as Promise<any>
+  },
+
+  // Monitor
+  getMonitorServices() {
+    return request.get('/admin/monitor/services') as Promise<any>
+  },
+
+  getMonitorTunnel() {
+    return request.get('/admin/monitor/tunnel') as Promise<any>
+  },
+
+  updateMonitorTunnel(data: { tunnel_url: string; tunnel_provider: string; tunnel_subdomain: string; tunnel_status: string }) {
+    return request.put('/admin/monitor/tunnel', data) as Promise<any>
+  },
+
+  getMonitorAccess() {
+    return request.get('/admin/monitor/access') as Promise<any>
+  },
+
+  // Tunnel control
+  getTunnelStatus() {
+    return request.get('/admin/monitor/tunnel/status') as Promise<any>
+  },
+
+  startTunnel() {
+    return request.post('/admin/monitor/tunnel/start') as Promise<any>
+  },
+
+  stopTunnel() {
+    return request.post('/admin/monitor/tunnel/stop') as Promise<any>
   },
 }

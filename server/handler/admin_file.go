@@ -22,7 +22,7 @@ func NewAdminFileHandler(alistClient *service.AlistClient) *AdminFileHandler {
 func (h *AdminFileHandler) Upload(c *gin.Context) {
 	body, _ := io.ReadAll(c.Request.Body)
 	resp, err := h.alistClient.ProxyRequest("PUT", "/api/fs/put", bytes.NewReader(body))
-	if err != nil { middleware.RespondError(c, http.StatusInternalServerError, err.Error()); return }
+	if err != nil { middleware.RespondError(c, http.StatusInternalServerError, "failed to upload file"); return }
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(resp.Body)
 	c.Data(resp.StatusCode, "application/json", data)
@@ -31,7 +31,7 @@ func (h *AdminFileHandler) Upload(c *gin.Context) {
 func (h *AdminFileHandler) Delete(c *gin.Context) {
 	body, _ := io.ReadAll(c.Request.Body)
 	resp, err := h.alistClient.ProxyRequest("POST", "/api/fs/remove", bytes.NewReader(body))
-	if err != nil { middleware.RespondError(c, http.StatusInternalServerError, err.Error()); return }
+	if err != nil { middleware.RespondError(c, http.StatusInternalServerError, "failed to delete files"); return }
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(resp.Body)
 	c.Data(resp.StatusCode, "application/json", data)

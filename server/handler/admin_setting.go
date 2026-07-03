@@ -29,7 +29,7 @@ func (h *AdminSettingHandler) List(c *gin.Context) {
 
 func (h *AdminSettingHandler) Update(c *gin.Context) {
 	var req updateSettingsRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := middleware.BindJSON(c, &req); err != nil {
 		middleware.RespondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -43,4 +43,21 @@ func (h *AdminSettingHandler) Update(c *gin.Context) {
 
 	settings := database.Store.Settings.ListSettings()
 	middleware.RespondSuccess(c, settings)
+}
+
+// PublicAppearance returns only appearance-related settings for all authenticated users.
+func (h *AdminSettingHandler) PublicAppearance(c *gin.Context) {
+	allSettings := database.Store.Settings.ListSettings()
+	appearanceKeys := map[string]bool{
+		"background_image": true,
+		"primary_color":    true,
+		"custom_css":       true,
+	}
+	var result []settingItem
+	for _, s := range allSettings {
+		if appearanceKeys[s.Key] {
+			result = append(result, settingItem{Key: s.Key, Value: s.Value})
+		}
+	}
+	middleware.RespondSuccess(c, result)
 }

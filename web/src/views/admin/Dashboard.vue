@@ -1,46 +1,37 @@
 <template>
   <div class="dashboard">
-    <el-row :gutter="20">
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-icon" style="background: #409eff"><el-icon :size="28"><User /></el-icon></div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.user_count }}</div>
-            <div class="stat-label">{{ $t('admin.dashboard.users') }}</div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-icon" style="background: #67c23a"><el-icon :size="28"><Folder /></el-icon></div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.folder_count }}</div>
-            <div class="stat-label">{{ $t('admin.dashboard.folders') }}</div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-icon" style="background: #e6a23c"><el-icon :size="28"><Key /></el-icon></div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.code_count }}</div>
-            <div class="stat-label">{{ $t('admin.dashboard.codes') }}</div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="stat-card">
-          <div class="stat-icon" style="background: #909399"><el-icon :size="28"><Document /></el-icon></div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.log_count }}</div>
-            <div class="stat-label">{{ $t('admin.dashboard.totalLogs') }}</div>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
+    <div class="stats-grid">
+      <el-card class="stat-card">
+        <div class="stat-icon" style="background: var(--color-primary, #e63946)"><el-icon :size="28"><User /></el-icon></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.user_count }}</div>
+          <div class="stat-label">{{ $t('admin.dashboard.users') }}</div>
+        </div>
+      </el-card>
+      <el-card class="stat-card">
+        <div class="stat-icon" style="background: var(--color-success, #4caf50)"><el-icon :size="28"><Folder /></el-icon></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.folder_count }}</div>
+          <div class="stat-label">{{ $t('admin.dashboard.folders') }}</div>
+        </div>
+      </el-card>
+      <el-card class="stat-card">
+        <div class="stat-icon" style="background: var(--color-warning, #ff9800)"><el-icon :size="28"><Key /></el-icon></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.code_count }}</div>
+          <div class="stat-label">{{ $t('admin.dashboard.codes') }}</div>
+        </div>
+      </el-card>
+      <el-card class="stat-card">
+        <div class="stat-icon" style="background: var(--color-info, #9e9e9e)"><el-icon :size="28"><Document /></el-icon></div>
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.log_count }}</div>
+          <div class="stat-label">{{ $t('admin.dashboard.totalLogs') }}</div>
+        </div>
+      </el-card>
+    </div>
 
-    <el-row :gutter="20" style="margin-top: 20px">
-      <el-col :span="24">
+    <div class="section-block">
         <el-card>
           <template #header><h3 style="margin:0">{{ $t('admin.dashboard.recentActivity') }}</h3></template>
           <el-table :data="recentLogs" v-loading="loading" stripe>
@@ -59,8 +50,7 @@
             </el-table-column>
           </el-table>
         </el-card>
-      </el-col>
-    </el-row>
+    </div>
   </div>
 </template>
 
@@ -93,6 +83,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.section-block {
+  margin-top: 20px;
+}
+
 .stat-card {
   display: flex;
   align-items: center;
@@ -119,11 +119,11 @@ onMounted(async () => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-color, #f5f5f5);
 }
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--text-color-secondary, #b0b0b0);
 }
 </style>

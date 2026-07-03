@@ -51,7 +51,7 @@ func (h *FilesHandler) List(c *gin.Context) {
 
 	files, err := h.alistClient.ListFiles(alistPath, page, pageSize)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to list files: "+err.Error())
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to list files")
 		return
 	}
 
@@ -82,7 +82,7 @@ func (h *FilesHandler) Info(c *gin.Context) {
 	alistPath := strings.TrimRight(folder.AlistPath, "/") + "/" + strings.TrimLeft(path, "/")
 	file, err := h.alistClient.GetFileDetail(alistPath)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to get file info: "+err.Error())
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to get file info")
 		return
 	}
 
@@ -113,7 +113,7 @@ func (h *FilesHandler) Download(c *gin.Context) {
 	alistPath := strings.TrimRight(folder.AlistPath, "/") + "/" + strings.TrimLeft(path, "/")
 	url, err := h.alistClient.GetDownloadURL(alistPath)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to get download URL: "+err.Error())
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to get download URL")
 		return
 	}
 
@@ -144,7 +144,7 @@ func (h *FilesHandler) Preview(c *gin.Context) {
 	alistPath := strings.TrimRight(folder.AlistPath, "/") + "/" + strings.TrimLeft(path, "/")
 	url, err := h.alistClient.GetDownloadURL(alistPath)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to get preview URL: "+err.Error())
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to get preview URL")
 		return
 	}
 

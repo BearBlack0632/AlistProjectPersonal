@@ -2,7 +2,9 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"time"
+	"unicode"
 
 	"alist-gateway/database"
 	"alist-gateway/model"
@@ -46,7 +48,50 @@ func (s *AuthService) Login(username, password string) (*LoginResult, error) {
 	return s.generateToken(user)
 }
 
+// ValidatePasswordStrength checks that the password meets complexity requirements:
+// - Minimum 8 characters
+// - At least 2 of: uppercase, lowercase, digits
+func ValidatePasswordStrength(password string) error {
+	if len(password) < 8 {
+		return fmt.Errorf("password must be at least 8 characters")
+	}
+	if len(password) > 128 {
+		return fmt.Errorf("password must be at most 128 characters")
+	}
+
+	var hasUpper, hasLower, hasDigit bool
+	for _, ch := range password {
+		switch {
+		case unicode.IsUpper(ch):
+			hasUpper = true
+		case unicode.IsLower(ch):
+			hasLower = true
+		case unicode.IsDigit(ch):
+			hasDigit = true
+		}
+	}
+
+	categories := 0
+	if hasUpper {
+		categories++
+	}
+	if hasLower {
+		categories++
+	}
+	if hasDigit {
+		categories++
+	}
+	if categories < 2 {
+		return fmt.Errorf("password must contain at least 2 of: uppercase letters, lowercase letters, digits")
+	}
+	return nil
+}
+
 func (s *AuthService) Register(username, password string) (*model.User, error) {
+	if err := ValidatePasswordStrength(password); err != nil {
+		return nil, err
+	}
+
 	_, err := database.Store.Users.FindByUsername(username)
 	if err == nil {
 		return nil, errors.New("username already exists")
@@ -126,6 +171,6 @@ func (s *AuthService) generateToken(user *model.User) (*LoginResult, error) {
 	return &LoginResult{
 		Token:     tokenStr,
 		ExpiresAt: expiresAt,
-		User:      *user,
+		User:      user.SafeUser(),
 	}, nil
 }

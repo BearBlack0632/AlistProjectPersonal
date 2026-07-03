@@ -4,12 +4,22 @@
       <template #header>
         <div class="card-header">
           <h3 style="margin:0">{{ $t('admin.storages.title') }}</h3>
-          <el-button type="primary" @click="showCreateDialog">{{ $t('admin.storages.addStorage') }}</el-button>
+          <div class="card-header-actions">
+            <el-button type="success" @click="baiduAuth" :loading="baiduLoading">
+              <el-icon style="margin-right:4px"><Connection /></el-icon>
+              {{ $t('admin.storages.baiduAuth') }}
+            </el-button>
+            <el-button type="primary" @click="showCreateDialog">{{ $t('admin.storages.addStorage') }}</el-button>
+          </div>
         </div>
       </template>
 
       <el-alert type="info" :closable="false" style="margin-bottom:16px">
         {{ $t('admin.storages.alert') }}
+      </el-alert>
+
+      <el-alert v-if="baiduStatus" :type="baiduStatusType" :closable="true" style="margin-bottom:16px" @close="baiduStatus=''">
+        {{ baiduStatus }}
       </el-alert>
 
       <el-table :data="storages" v-loading="loading" stripe>
@@ -59,10 +69,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { adminApi } from '@/api/admin'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
+import { Connection } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 const storages = ref<any[]>([])
@@ -71,6 +82,10 @@ const dialogVisible = ref(false)
 const isEdit = ref(false)
 const editId = ref(0)
 const submitting = ref(false)
+const baiduLoading = ref(false)
+const baiduStatus = ref('')
+const baiduStatusType = ref<'success'|'error'|'info'>('info')
+let oauthListener: ((e: MessageEvent) => void) | null = null
 
 const form = reactive({ mount_path: '', driver: '', refresh_token: '', root_folder_id: '' })
 
@@ -136,9 +151,58 @@ async function deleteStorage(id: number) {
   }
 }
 
+async function baiduAuth() {
+  baiduLoading.value = true
+  baiduStatus.value = ''
+  try {
+    const res = await adminApi.getBaiduAuthUrl()
+    const authUrl = res?.data?.url || res?.url
+    if (!authUrl) {
+      ElMessage.error(t('admin.storages.baiduAuthFailed'))
+      return
+    }
+    // Open popup for OAuth
+    const popup = window.open(authUrl, 'baidu_oauth', 'width=600,height=700,scrollbars=yes')
+    if (!popup) {
+      ElMessage.error(t('admin.storages.baiduPopupBlocked'))
+      return
+    }
+    // Listen for postMessage from popup
+    oauthListener = async (event: MessageEvent) => {
+      if (event.data?.type === 'baidu_oauth_callback' && event.data?.code) {
+        window.removeEventListener('message', oauthListener!)
+        oauthListener = null
+        try {
+          const result = await adminApi.exchangeBaiduCode(event.data.code)
+          baiduStatus.value = result?.data?.message || t('admin.storages.baiduAuthSuccess')
+          baiduStatusType.value = 'success'
+          ElMessage.success(baiduStatus.value)
+          loadStorages()
+        } catch (err: any) {
+          baiduStatus.value = t('admin.storages.baiduAuthFailed') + ': ' + (err?.message || '')
+          baiduStatusType.value = 'error'
+          ElMessage.error(baiduStatus.value)
+        }
+      }
+    }
+    window.addEventListener('message', oauthListener)
+  } catch (err: any) {
+    ElMessage.error(t('admin.storages.baiduAuthFailed'))
+  } finally {
+    baiduLoading.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  if (oauthListener) {
+    window.removeEventListener('message', oauthListener)
+  }
+})
+
 onMounted(loadStorages)
 </script>
 
 <style scoped>
 .card-header { display: flex; align-items: center; justify-content: space-between; }
+.card-header-actions { display: flex; gap: 8px; }
 </style>

@@ -3,6 +3,7 @@ package handler
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
@@ -19,15 +20,26 @@ type AdminCodeHandler struct{}
 func NewAdminCodeHandler() *AdminCodeHandler { return &AdminCodeHandler{} }
 
 type createCodeRequest struct {
-	FolderID  uint       `json:"folder_id" binding:"required"`
-	MaxUses   int        `json:"max_uses"`
-	ExpiresAt *time.Time `json:"expires_at"`
+	FolderID    uint   `json:"folder_id" binding:"required"`
+	MaxUses     int    `json:"max_uses"`
+	ExpiresAt   string `json:"expires_at"`
 }
 
 type updateCodeRequest struct {
-	MaxUses   int        `json:"max_uses"`
-	ExpiresAt *time.Time `json:"expires_at"`
-	IsActive  *bool      `json:"is_active"`
+	MaxUses   int    `json:"max_uses"`
+	ExpiresAt string `json:"expires_at"`
+	IsActive  *bool  `json:"is_active"`
+}
+
+func parseOptionalTime(s string) *time.Time {
+	if s == "" {
+		return nil
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return nil
+	}
+	return &t
 }
 
 func (h *AdminCodeHandler) List(c *gin.Context) {
@@ -46,15 +58,19 @@ func (h *AdminCodeHandler) List(c *gin.Context) {
 
 func (h *AdminCodeHandler) Create(c *gin.Context) {
 	var req createCodeRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		middleware.RespondError(c, http.StatusBadRequest, err.Error())
+	if err := json.NewDecoder(c.Request.Body).Decode(&req); err != nil {
+		middleware.RespondError(c, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if req.FolderID == 0 {
+		middleware.RespondError(c, http.StatusBadRequest, "folder_id is required")
 		return
 	}
 
 	code := h.generateCode()
 	ac := &model.AccessCode{
 		Code: code, FolderID: req.FolderID, MaxUses: req.MaxUses,
-		ExpiresAt: req.ExpiresAt, IsActive: true,
+		ExpiresAt: parseOptionalTime(req.ExpiresAt), IsActive: true,
 	}
 	if uid, ok := c.Get("user_id"); ok {
 		ac.CreatedBy = uid.(uint)
@@ -82,16 +98,16 @@ func (h *AdminCodeHandler) Update(c *gin.Context) {
 	code := database.Store.AccessCodes.ToModel(rec)
 
 	var req updateCodeRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		middleware.RespondError(c, http.StatusBadRequest, err.Error())
+	if err := json.NewDecoder(c.Request.Body).Decode(&req); err != nil {
+		middleware.RespondError(c, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
 	if req.MaxUses > 0 {
 		code.MaxUses = req.MaxUses
 	}
-	if req.ExpiresAt != nil {
-		code.ExpiresAt = req.ExpiresAt
+	if req.ExpiresAt != "" {
+		code.ExpiresAt = parseOptionalTime(req.ExpiresAt)
 	}
 	if req.IsActive != nil {
 		code.IsActive = *req.IsActive

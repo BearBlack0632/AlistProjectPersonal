@@ -12,12 +12,18 @@ import (
 )
 
 // Setup creates and configures the Gin engine with all routes and middleware
-func Setup(cfg *config.Config, authService *service.AuthService, alistClient *service.AlistClient) *gin.Engine {
+func Setup(cfg *config.Config, authService *service.AuthService, alistClient *service.AlistClient,
+	accountLockout *middleware.AccountLockout, ipBlockList *middleware.IPBlockList, tunnelManager *service.TunnelManager) *gin.Engine {
+
 	r := gin.Default()
 
-	// Global middleware
-	r.Use(middleware.CORS())
+	// Global middleware chain (order matters)
+	r.Use(middleware.SecurityHeaders())
+	r.Use(middleware.RequestID())
+	r.Use(middleware.RequestBodyLimit(cfg.MaxBodySize))
+	r.Use(middleware.CORS(cfg.AllowedOrigins))
 	r.Use(middleware.RateLimit())
+	r.Use(ipBlockList.IPBlockMiddleware())
 	r.Use(middleware.AuditLog())
 
 	// Health check
@@ -26,25 +32,26 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	})
 
 	// Initialize handlers
-	authHandler := handler.NewAuthHandler(authService)
+	authHandler := handler.NewAuthHandler(authService, accountLockout, ipBlockList)
 	adminUserHandler := handler.NewAdminUserHandler()
 	adminFolderHandler := handler.NewAdminFolderHandler(alistClient)
 	adminCodeHandler := handler.NewAdminCodeHandler()
 	adminPermissionHandler := handler.NewAdminPermissionHandler()
 	adminStatsHandler := handler.NewAdminStatsHandler()
 	adminStorageHandler := handler.NewAdminStorageHandler(alistClient)
+	adminBaiduHandler := handler.NewAdminBaiduHandler(alistClient, cfg)
 	adminFileHandler := handler.NewAdminFileHandler(alistClient)
 	adminSettingHandler := handler.NewAdminSettingHandler()
+	adminMonitorHandler := handler.NewAdminMonitorHandler(cfg, alistClient, tunnelManager)
 	accessHandler := handler.NewAccessHandler()
 	filesHandler := handler.NewFilesHandler(alistClient)
 	userHandler := handler.NewUserHandler()
 
 	// Auth routes (public + rate limited)
 	auth := r.Group("/api/auth")
-	auth.Use(middleware.AuthRateLimit())
 	{
-		auth.POST("/login", authHandler.Login)
-		auth.POST("/register", authHandler.Register)
+		auth.POST("/login", middleware.AuthRateLimit(), authHandler.Login)
+		auth.POST("/register", middleware.RegisterRateLimit(), authHandler.Register)
 	}
 
 	// Auth routes (authenticated)
@@ -101,6 +108,10 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		admin.PUT("/storages/:id", adminStorageHandler.Update)
 		admin.DELETE("/storages/:id", adminStorageHandler.Delete)
 
+		// Baidu Netdisk OAuth
+		admin.GET("/baidu/auth", adminBaiduHandler.Auth)
+		admin.Any("/baidu/callback", adminBaiduHandler.Callback)
+
 		// File management (proxy to Alist)
 		admin.POST("/files/upload", adminFileHandler.Upload)
 		admin.DELETE("/files", adminFileHandler.Delete)
@@ -108,6 +119,15 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		// Settings
 		admin.GET("/settings", adminSettingHandler.List)
 		admin.PUT("/settings", adminSettingHandler.Update)
+
+		// Monitor
+		admin.GET("/monitor/services", adminMonitorHandler.ServiceStatus)
+		admin.GET("/monitor/tunnel", adminMonitorHandler.TunnelInfo)
+		admin.PUT("/monitor/tunnel", adminMonitorHandler.UpdateTunnel)
+		admin.GET("/monitor/access", adminMonitorHandler.RecentAccess)
+		admin.POST("/monitor/tunnel/start", adminMonitorHandler.StartTunnel)
+		admin.POST("/monitor/tunnel/stop", adminMonitorHandler.StopTunnel)
+		admin.GET("/monitor/tunnel/status", adminMonitorHandler.TunnelStatus)
 	}
 
 	// Access routes (public + authenticated)
@@ -115,6 +135,13 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	access.Use(middleware.OptionalAuth(authService))
 	{
 		access.POST("/unlock", accessHandler.Unlock)
+	}
+
+	// Public appearance settings (authenticated, any role)
+	appearance := r.Group("/api/appearance")
+	appearance.Use(middleware.AuthMiddleware(authService))
+	{
+		appearance.GET("", adminSettingHandler.PublicAppearance)
 	}
 
 	// File routes (authenticated)
@@ -127,9 +154,9 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		files.GET("/preview", filesHandler.Preview)
 	}
 
-	// User routes (authenticated)
+	// User routes (authenticated + sensitive rate limit)
 	user := r.Group("/api/user")
-	user.Use(middleware.AuthMiddleware(authService))
+	user.Use(middleware.AuthMiddleware(authService), middleware.SensitiveRateLimit())
 	{
 		user.PUT("/profile", userHandler.UpdateProfile)
 		user.PUT("/password", userHandler.ChangePassword)

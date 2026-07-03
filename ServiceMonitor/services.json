@@ -1,0 +1,32 @@
+{
+  "services": [
+    {
+      "name": "Alist前端服务",
+      "port": 3200,
+      "dir": "e:\\BK_office_space\\WorkSpace\\AlistProjectPersonal\\web",
+      "cmd": "npm run dev",
+      "title": "Alist-GW-FE"
+    },
+    {
+      "name": "Alist后端服务",
+      "port": 8080,
+      "dir": "e:\\BK_office_space\\WorkSpace\\AlistProjectPersonal\\server",
+      "cmd": ".\\alist-gateway.exe",
+      "title": "Alist-GW-BE"
+    },
+    {
+      "name": "Alist服务",
+      "port": 5244,
+      "dir": "e:\\BK_office_space\\WorkSpace\\AlistProjectPersonal\\alist",
+      "cmd": ".\\alist.exe server",
+      "title": "Alist-Engine"
+    }
+  ],
+  "selected": [
+    "前端服务",
+    "Alist前端服务",
+    "Alist后端服务",
+    "Alist服务",
+    "后端服务"
+  ]
+}

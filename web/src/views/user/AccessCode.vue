@@ -55,6 +55,6 @@ function goToFolder() {
 .access-code-page { display: flex; justify-content: center; padding: 40px 20px; }
 .access-card { width: 500px; }
 .access-card h2 { margin: 0 0 8px; }
-.subtitle { color: #909399; margin-bottom: 24px; }
-.unlocked-info { margin-top: 24px; border-top: 1px solid #e4e7ed; padding-top: 24px; }
+.subtitle { color: var(--text-color-secondary, #b0b0b0); margin-bottom: 24px; }
+.unlocked-info { margin-top: 24px; border-top: 1px solid var(--border-color-light, rgba(255, 255, 255, 0.08)); padding-top: 24px; }
 </style>

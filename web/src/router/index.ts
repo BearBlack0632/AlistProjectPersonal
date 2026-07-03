@@ -14,12 +14,6 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/user/Register.vue'),
     meta: { requiresAuth: false },
   },
-  {
-    path: '/access',
-    name: 'AccessCode',
-    component: () => import('@/views/user/AccessCode.vue'),
-    meta: { requiresAuth: false },
-  },
   // Admin routes
   {
     path: '/admin',
@@ -32,6 +26,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'folders', name: 'AdminFolders', component: () => import('@/views/admin/Folders.vue') },
       { path: 'codes', name: 'AdminCodes', component: () => import('@/views/admin/Codes.vue') },
       { path: 'storages', name: 'AdminStorages', component: () => import('@/views/admin/Storages.vue') },
+      { path: 'monitor', name: 'AdminMonitor', component: () => import('@/views/admin/Monitor.vue') },
       { path: 'logs', name: 'AdminLogs', component: () => import('@/views/admin/Logs.vue') },
       { path: 'settings', name: 'AdminSettings', component: () => import('@/views/admin/Settings.vue') },
       { path: 'profile', name: 'AdminProfile', component: () => import('@/views/user/Profile.vue') },
@@ -48,6 +43,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'files/preview', name: 'FilePreview', component: () => import('@/views/user/FilePreview.vue') },
       { path: 'profile', name: 'Profile', component: () => import('@/views/user/Profile.vue') },
       { path: 'my-logs', name: 'MyLogs', component: () => import('@/views/user/MyLogs.vue') },
+      { path: 'access', name: 'AccessCode', component: () => import('@/views/user/AccessCode.vue') },
     ],
   },
 ]

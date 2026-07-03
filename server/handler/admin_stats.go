@@ -43,7 +43,7 @@ func (h *AdminStatsHandler) UserStats(c *gin.Context) {
 	logCount := database.Store.AccessLogs.CountWhere("user_id", strconv.FormatUint(uint64(id), 10))
 	permCount := len(database.Store.Permissions.FindByUserID(uint(id)))
 
-	middleware.RespondSuccess(c, gin.H{"user": user, "log_count": logCount, "perm_count": permCount})
+	middleware.RespondSuccess(c, gin.H{"user": user.SafeUser(), "log_count": logCount, "perm_count": permCount})
 }
 
 func (h *AdminStatsHandler) FolderStats(c *gin.Context) {
