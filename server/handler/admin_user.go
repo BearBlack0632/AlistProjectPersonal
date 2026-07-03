@@ -176,6 +176,9 @@ func (h *AdminUserHandler) Permissions(c *gin.Context) {
 	}
 
 	perms := database.Store.Permissions.FindByUserID(uint(id))
+	if perms == nil {
+		perms = []model.UserFolderPermission{}
+	}
 	middleware.RespondSuccess(c, perms)
 }
 
@@ -194,6 +197,9 @@ func (h *AdminUserHandler) Logs(c *gin.Context) {
 	}
 
 	logs, total := database.Store.AccessLogs.FindByUserID(uint(id), page, pageSize)
+	if logs == nil {
+		logs = []model.AccessLog{}
+	}
 
 	middleware.RespondSuccess(c, gin.H{
 		"logs":  logs,
@@ -228,7 +234,7 @@ func (h *AdminUserHandler) FolderAccess(c *gin.Context) {
 		Permission    string       `json:"permission"`
 	}
 
-	var items []folderAccessItem
+	items := make([]folderAccessItem, 0)
 	for _, fRec := range allFolderRecs {
 		folder := database.Store.Folders.ToModel(fRec)
 		item := folderAccessItem{

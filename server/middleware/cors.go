@@ -9,10 +9,16 @@ import (
 
 // CORS returns a middleware that handles Cross-Origin Resource Sharing.
 // allowedOrigins is a list of permitted origin patterns (e.g. "http://localhost:3000", "https://example.com").
+// If allowedOrigins contains "*", all origins are allowed.
 // If allowedOrigins is empty, all origins are rejected except localhost (for development).
 func CORS(allowedOrigins []string) gin.HandlerFunc {
 	allowSet := make(map[string]bool, len(allowedOrigins))
+	wildcard := false
 	for _, o := range allowedOrigins {
+		if o == "*" {
+			wildcard = true
+			break
+		}
 		allowSet[strings.TrimRight(o, "/")] = true
 	}
 
@@ -25,10 +31,7 @@ func CORS(allowedOrigins []string) gin.HandlerFunc {
 
 		origin = strings.TrimRight(origin, "/")
 
-		allowed := false
-		if allowSet[origin] {
-			allowed = true
-		}
+		allowed := wildcard || allowSet[origin]
 
 		// Allow all localhost ports for development
 		if !allowed && isLocalhostOrigin(origin) {

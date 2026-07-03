@@ -6,6 +6,7 @@ import (
 
 	"alist-gateway/database"
 	"alist-gateway/middleware"
+	"alist-gateway/model"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -110,6 +111,9 @@ func (h *UserHandler) MyLogs(c *gin.Context) {
 	}
 
 	logs, total := database.Store.AccessLogs.FindByUserID(uid, page, pageSize)
+	if logs == nil {
+		logs = []model.AccessLog{}
+	}
 
 	middleware.RespondSuccess(c, gin.H{
 		"logs":  logs,
@@ -131,7 +135,7 @@ func (h *UserHandler) MyAccessCodes(c *gin.Context) {
 		CreatedAt    string `json:"created_at"`
 	}
 
-	var items []accessCodeItem
+	items := make([]accessCodeItem, 0)
 	seen := make(map[uint]bool) // deduplicate by access_code_id
 	for _, uac := range uacs {
 		if seen[uac.AccessCodeID] {

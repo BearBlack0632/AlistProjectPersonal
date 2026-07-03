@@ -40,13 +40,7 @@ echo ========================================
 echo.
 
 :: ---- Step 1: Stop ALL existing services on relevant ports ----
-echo [1/6] Stopping any running services on ports %FRONTEND_PORT%, %BACKEND_PORT%, %ALIST_PORT%, 5173...
-
-:: Kill process on frontend port
-for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%FRONTEND_PORT%" ^| findstr "LISTENING"') do (
-    echo   Stopping frontend on port %FRONTEND_PORT% ^(PID: %%a^)
-    taskkill /F /PID %%a >nul 2>&1
-)
+echo [1/6] Stopping any running services on ports %BACKEND_PORT%, %ALIST_PORT%...
 
 :: Kill process on backend port
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| findstr "LISTENING"') do (
@@ -57,12 +51,6 @@ for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| f
 :: Kill process on Alist port
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%ALIST_PORT%" ^| findstr "LISTENING"') do (
     echo   Stopping Alist on port %ALIST_PORT% ^(PID: %%a^)
-    taskkill /F /PID %%a >nul 2>&1
-)
-
-:: Kill any previous node dev server processes on port 5173
-for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":5173" ^| findstr "LISTENING"') do (
-    echo   Stopping old dev server on port 5173 ^(PID: %%a^)
     taskkill /F /PID %%a >nul 2>&1
 )
 
@@ -115,9 +103,22 @@ if not exist "%WEB_DIR%\node_modules" (
 echo   Dependencies OK.
 echo.
 
-:: ---- Step 4: Build frontend (skipped in dev mode, dev server serves directly) ----
-echo [4/6] Skipping production build (dev server will be used)...
-echo   Frontend will be served by Vite dev server.
+:: ---- Step 4: Build frontend ----
+echo [4/6] Building frontend...
+cd /d "%WEB_DIR%"
+if exist "node_modules" (
+    echo   Building production frontend...
+    call npx vite build
+    if errorlevel 1 (
+        echo   [ERROR] Frontend build failed!
+        pause
+        exit /b 1
+    )
+    echo   Frontend built successfully.
+) else (
+    echo   [WARN] node_modules not found, skipping frontend build.
+    echo   Run 'npm install' in web/ directory first.
+)
 echo.
 
 :: ---- Step 5: Build & Start backend ----
@@ -143,6 +144,7 @@ if %errorlevel%==0 (
     echo   Build OK. Starting Go backend on port %BACKEND_PORT%...
     echo   Data stored in: %SERVER_DIR%\data\
     echo   Admin account:  admin / admin123
+    echo   Frontend: served by Go backend (production build)
     start "AlistGateway-Server" /B "%SERVER_DIR%\gateway.exe"
     echo   Backend started.
 ) else (
@@ -150,30 +152,17 @@ if %errorlevel%==0 (
     echo   [INFO] Please install Go or add it to system PATH.
 )
 
-:: Start frontend dev server
-echo   Starting frontend dev server on port %FRONTEND_PORT%...
-cd /d "%WEB_DIR%"
-start "AlistGateway-Web" /B cmd /c "npx vite --host"
-
-:: Wait for dev server to be ready
-echo   Waiting for dev server...
-timeout /t 3 /nobreak >nul
-
-echo   Services started.
-echo.
-
 :: ---- Step 6: Open browser ----
 echo [6/6] Opening browser...
-start "" "http://localhost:%FRONTEND_PORT%"
+start "" "http://localhost:%BACKEND_PORT%"
 echo.
 
 echo ========================================
 echo   Alist Gateway is running!
 echo   Alist:    http://localhost:%ALIST_PORT%
-echo   Frontend: http://localhost:%FRONTEND_PORT%
-if %errorlevel%==0 (
-    echo   Backend:  http://localhost:%BACKEND_PORT%
-)
+echo   Frontend+Backend: http://localhost:%BACKEND_PORT%
+echo.
+echo   Cloudflare Tunnel target: port %BACKEND_PORT% (Go backend serves frontend)
 echo.
 echo   Type Y and press Enter to stop all services...
 echo ========================================
@@ -182,9 +171,6 @@ if /i "!CONFIRM!"=="Y" (
     :: Cleanup on exit
     echo.
     echo Stopping services...
-    for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%FRONTEND_PORT%" ^| findstr "LISTENING"') do (
-        taskkill /F /PID %%a >nul 2>&1
-    )
     for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| findstr "LISTENING"') do (
         taskkill /F /PID %%a >nul 2>&1
     )

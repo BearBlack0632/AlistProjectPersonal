@@ -25,6 +25,9 @@ type Config struct {
 	// Tunnel target (frontend dev server port)
 	TunnelTargetPort string
 
+	// Static frontend files directory (empty = disabled)
+	StaticDir string
+
 	// Security settings
 	AllowedOrigins   []string
 	MaxBodySize      int64
@@ -114,7 +117,7 @@ func Load() *Config {
 
 	return &Config{
 		ServerPort:        getEnv("SERVER_PORT", "8080"),
-		TunnelTargetPort:  getEnv("TUNNEL_TARGET_PORT", "3200"),
+		TunnelTargetPort:  getEnv("TUNNEL_TARGET_PORT", "8080"),
 		AlistURL:          getEnv("ALIST_URL", "http://localhost:5244"),
 		AlistToken:        os.Getenv("ALIST_TOKEN"),
 		AlistAdminPass:    os.Getenv("ALIST_ADMIN_PASS"),
@@ -125,6 +128,7 @@ func Load() *Config {
 		AdminPassword:     os.Getenv("ADMIN_PASSWORD"),
 		BaiduClientID:     os.Getenv("BAIDU_CLIENT_ID"),
 		BaiduClientSecret: os.Getenv("BAIDU_CLIENT_SECRET"),
+		StaticDir:         getEnv("STATIC_DIR", "../web/dist"),
 		AllowedOrigins:    origins,
 		MaxBodySize:       maxBody,
 		LockoutThreshold:  lockoutThreshold,

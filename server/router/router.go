@@ -2,12 +2,16 @@ package router
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"alist-gateway/config"
 	"alist-gateway/handler"
 	"alist-gateway/middleware"
 	"alist-gateway/service"
 
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 )
 
@@ -28,6 +32,18 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	r.Use(middleware.RateLimit())
 	r.Use(ipBlockList.IPBlockMiddleware())
 	r.Use(middleware.AuditLog())
+
+	// ---------- Static frontend files ----------
+	// Serve production-built Vue app from STATIC_DIR (default ../web/dist).
+	// This eliminates the need for a separate Vite dev server in production/tunnel mode.
+	if cfg.StaticDir != "" {
+		if abs, err := filepath.Abs(cfg.StaticDir); err == nil {
+			if info, err := os.Stat(abs); err == nil && info.IsDir() {
+				cfg.StaticDir = abs // normalize to absolute path
+				r.Use(serveStaticFiles(cfg.StaticDir))
+			}
+		}
+	}
 
 	// Health check
 	r.GET("/api/health", func(c *gin.Context) {
@@ -50,15 +66,21 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	filesHandler := handler.NewFilesHandler(alistClient, accessHandler)
 	userHandler := handler.NewUserHandler()
 
+	// ---------- API routes (with gzip) ----------
+	// gzip is applied to API routes for smaller JSON responses.
+	// File proxy/download/preview routes are separate (no gzip) to allow raw streaming.
+	api := r.Group("/api")
+	api.Use(gzip.Gzip(gzip.DefaultCompression))
+
 	// Auth routes (public + rate limited)
-	auth := r.Group("/api/auth")
+	auth := api.Group("/auth")
 	{
 		auth.POST("/login", middleware.AuthRateLimit(), authHandler.Login)
 		auth.POST("/register", middleware.RegisterRateLimit(), authHandler.Register)
 	}
 
 	// Auth routes (authenticated)
-	authAuth := r.Group("/api/auth")
+	authAuth := api.Group("/auth")
 	authAuth.Use(middleware.AuthMiddleware(authService))
 	{
 		authAuth.POST("/logout", authHandler.Logout)
@@ -67,7 +89,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	}
 
 	// Admin routes
-	admin := r.Group("/api/admin")
+	admin := api.Group("/admin")
 	admin.Use(middleware.AuthMiddleware(authService), middleware.AdminRequired())
 	{
 		// User management
@@ -135,20 +157,20 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	}
 
 	// Access routes (public + authenticated)
-	access := r.Group("/api/access")
+	access := api.Group("/access")
 	access.Use(middleware.OptionalAuth(authService))
 	{
 		access.POST("/unlock", accessHandler.Unlock)
 	}
 
 	// Public appearance settings (authenticated, any role)
-	appearance := r.Group("/api/appearance")
+	appearance := api.Group("/appearance")
 	appearance.Use(middleware.AuthMiddleware(authService))
 	{
 		appearance.GET("", adminSettingHandler.PublicAppearance)
 	}
 
-	// File routes (authenticated)
+	// File routes (authenticated) — separate group, NO gzip for streaming
 	files := r.Group("/api/files")
 	files.Use(middleware.AuthMiddleware(authService))
 	{
@@ -160,7 +182,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	}
 
 	// User routes (authenticated + sensitive rate limit)
-	user := r.Group("/api/user")
+	user := api.Group("/user")
 	user.Use(middleware.AuthMiddleware(authService), middleware.SensitiveRateLimit())
 	{
 		user.PUT("/profile", userHandler.UpdateProfile)
@@ -169,5 +191,45 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		user.GET("/access-codes", userHandler.MyAccessCodes)
 	}
 
+	// ---------- SPA fallback ----------
+	// Any non-API, non-file route returns index.html so Vue Router can handle client-side routing.
+	if cfg.StaticDir != "" {
+		if _, err := os.Stat(filepath.Join(cfg.StaticDir, "index.html")); err == nil {
+			r.NoRoute(func(c *gin.Context) {
+				if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+					c.JSON(http.StatusNotFound, gin.H{
+						"code":    http.StatusNotFound,
+						"message": "API endpoint not found",
+					})
+					return
+				}
+				c.File(filepath.Join(cfg.StaticDir, "index.html"))
+			})
+		}
+	}
+
 	return r
+}
+
+// serveStaticFiles returns middleware that serves static frontend assets.
+// It sets long-lived Cache-Control headers for hashed assets in /assets/.
+func serveStaticFiles(root string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		path := c.Request.URL.Path
+
+		// Only serve existing files from the static directory
+		filePath := filepath.Join(root, filepath.Clean(path))
+		if _, err := os.Stat(filePath); err != nil {
+			c.Next() // let NoRoute / SPA fallback handle it
+			return
+		}
+
+		// Cache hashed assets aggressively (1 year); index.html stays uncacheable.
+		if strings.HasPrefix(path, "/assets/") {
+			c.Header("Cache-Control", "public, max-age=31536000, immutable")
+		}
+
+		c.File(filePath)
+		c.Abort()
+	}
 }

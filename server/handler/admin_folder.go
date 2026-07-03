@@ -166,7 +166,11 @@ func (h *AdminFolderHandler) GetVisibility(c *gin.Context) {
 
 	vis, err := database.Store.Visibilities.FindByFolderID(uint(id))
 	if err != nil {
-		middleware.RespondError(c, http.StatusNotFound, "visibility not found")
+		// Return default visibility (code_only) when not explicitly set
+		middleware.RespondSuccess(c, &model.FolderVisibility{
+			FolderID: uint(id),
+			Mode:     model.VisibilityCodeOnly,
+		})
 		return
 	}
 	middleware.RespondSuccess(c, vis)
