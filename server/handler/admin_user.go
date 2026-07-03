@@ -200,3 +200,47 @@ func (h *AdminUserHandler) Logs(c *gin.Context) {
 		"total": total,
 	})
 }
+
+// FolderAccess returns all folders with the user's permission status
+func (h *AdminUserHandler) FolderAccess(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		middleware.RespondError(c, http.StatusBadRequest, "invalid user id")
+		return
+	}
+
+	userID := uint(id)
+
+	// Get all folders
+	allFolderRecs := database.Store.Folders.List()
+
+	// Get user's permissions
+	perms := database.Store.Permissions.FindByUserID(userID)
+	permMap := make(map[uint]model.UserFolderPermission)
+	for _, p := range perms {
+		permMap[p.FolderID] = p
+	}
+
+	type folderAccessItem struct {
+		Folder        model.Folder `json:"folder"`
+		HasPermission bool         `json:"has_permission"`
+		PermissionID  uint         `json:"permission_id"`
+		Permission    string       `json:"permission"`
+	}
+
+	var items []folderAccessItem
+	for _, fRec := range allFolderRecs {
+		folder := database.Store.Folders.ToModel(fRec)
+		item := folderAccessItem{
+			Folder: folder,
+		}
+		if perm, ok := permMap[folder.ID]; ok {
+			item.HasPermission = true
+			item.PermissionID = perm.ID
+			item.Permission = string(perm.Permission)
+		}
+		items = append(items, item)
+	}
+
+	middleware.RespondSuccess(c, items)
+}

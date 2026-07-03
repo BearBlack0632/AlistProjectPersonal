@@ -116,3 +116,42 @@ func (h *UserHandler) MyLogs(c *gin.Context) {
 		"total": total,
 	})
 }
+
+// MyAccessCodes returns the current user's linked access codes with folder info
+func (h *UserHandler) MyAccessCodes(c *gin.Context) {
+	userID, _ := c.Get("user_id")
+	uid := userID.(uint)
+
+	uacs := database.Store.UserAccessCodes.FindByUserID(uid)
+
+	type accessCodeItem struct {
+		AccessCodeID uint   `json:"access_code_id"`
+		FolderID     uint   `json:"folder_id"`
+		FolderName   string `json:"folder_name"`
+		CreatedAt    string `json:"created_at"`
+	}
+
+	var items []accessCodeItem
+	seen := make(map[uint]bool) // deduplicate by access_code_id
+	for _, uac := range uacs {
+		if seen[uac.AccessCodeID] {
+			continue
+		}
+		seen[uac.AccessCodeID] = true
+
+		folderName := ""
+		if rec, ok := database.Store.Folders.FindByID(uac.FolderID); ok {
+			folder := database.Store.Folders.ToModel(rec)
+			folderName = folder.Name
+		}
+
+		items = append(items, accessCodeItem{
+			AccessCodeID: uac.AccessCodeID,
+			FolderID:     uac.FolderID,
+			FolderName:   folderName,
+			CreatedAt:    uac.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		})
+	}
+
+	middleware.RespondSuccess(c, items)
+}

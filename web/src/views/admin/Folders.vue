@@ -61,6 +61,24 @@
         <el-form-item :label="$t('admin.folders.sortOrder')">
           <el-input-number v-model="form.sort_order" :min="0" />
         </el-form-item>
+
+        <!-- Access code section (create only) -->
+        <template v-if="!isEdit">
+          <el-divider content-position="left">{{ $t('admin.folders.accessCodeSection') }}</el-divider>
+          <el-form-item :label="$t('admin.folders.autoGenCode')">
+            <el-switch v-model="form.auto_gen_code" />
+            <span style="margin-left:8px;color:var(--text-color-secondary, #b0b0b0);font-size:12px">{{ $t('admin.folders.autoGenCodeHint') }}</span>
+          </el-form-item>
+          <template v-if="form.auto_gen_code">
+            <el-form-item :label="$t('admin.codes.maxUses')">
+              <el-input-number v-model="form.code_max_uses" :min="0" />
+              <span style="margin-left:8px;color:var(--text-color-secondary, #b0b0b0)">{{ $t('admin.codes.zeroUnlimited') }}</span>
+            </el-form-item>
+            <el-form-item :label="$t('admin.codes.expiresAt')">
+              <el-date-picker v-model="form.code_expires_at" type="datetime" />
+            </el-form-item>
+          </template>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
@@ -112,7 +130,8 @@ const currentFolder = ref<Folder | null>(null)
 const visibilityMode = ref('code_only')
 const savingVisibility = ref(false)
 
-const form = reactive({ name: '', alist_path: '', description: '', is_public: false, sort_order: 0 })
+const form = reactive({ name: '', alist_path: '', description: '', is_public: false, sort_order: 0, auto_gen_code: false, code_max_uses: 0, code_expires_at: null as string | null })
+const generatedCode = ref('')
 
 async function loadFolders() {
   loading.value = true
@@ -129,11 +148,15 @@ async function loadFolders() {
 
 function showCreateDialog() {
   isEdit.value = false
+  generatedCode.value = ''
   form.name = ''
   form.alist_path = ''
   form.description = ''
   form.is_public = false
   form.sort_order = 0
+  form.auto_gen_code = false
+  form.code_max_uses = 0
+  form.code_expires_at = null
   dialogVisible.value = true
 }
 
@@ -152,11 +175,21 @@ async function submitForm() {
   submitting.value = true
   try {
     if (isEdit.value) {
-      await adminApi.updateFolder(editId.value, { ...form })
+      await adminApi.updateFolder(editId.value, { name: form.name, alist_path: form.alist_path, description: form.description, is_public: form.is_public, sort_order: form.sort_order })
       ElMessage.success(t('admin.folders.folderUpdated'))
     } else {
-      await adminApi.createFolder({ ...form })
-      ElMessage.success(t('admin.folders.folderCreated'))
+      const payload: any = { name: form.name, alist_path: form.alist_path, description: form.description, is_public: form.is_public, sort_order: form.sort_order, auto_gen_code: form.auto_gen_code }
+      if (form.auto_gen_code) {
+        payload.code_max_uses = form.code_max_uses
+        if (form.code_expires_at) payload.code_expires_at = form.code_expires_at
+      }
+      const res = await adminApi.createFolder(payload)
+      if (res.code === 0 && res.data?.access_code) {
+        generatedCode.value = res.data.access_code.code
+        ElMessage.success(t('admin.folders.folderCreatedWithCode', { code: generatedCode.value }))
+      } else {
+        ElMessage.success(t('admin.folders.folderCreated'))
+      }
     }
     dialogVisible.value = false
     loadFolders()

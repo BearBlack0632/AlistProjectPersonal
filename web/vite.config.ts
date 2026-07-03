@@ -27,10 +27,6 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 3200,
     allowedHosts: ['.loca.lt', '.trycloudflare.com'],
-    headers: {
-      'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
-    },
     hmr: {
       overlay: true,
     },

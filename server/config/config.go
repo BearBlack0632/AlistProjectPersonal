@@ -11,6 +11,7 @@ type Config struct {
 	ServerPort     string
 	AlistURL       string
 	AlistToken     string
+	AlistAdminPass string
 	JWTSecret      string
 	JWTExpiryHours int
 	DBDsn          string
@@ -116,6 +117,7 @@ func Load() *Config {
 		TunnelTargetPort:  getEnv("TUNNEL_TARGET_PORT", "3200"),
 		AlistURL:          getEnv("ALIST_URL", "http://localhost:5244"),
 		AlistToken:        os.Getenv("ALIST_TOKEN"),
+		AlistAdminPass:    os.Getenv("ALIST_ADMIN_PASS"),
 		JWTSecret:         getEnv("JWT_SECRET", "change-me-in-production"),
 		JWTExpiryHours:    expiry,
 		DBDsn:             dsn,

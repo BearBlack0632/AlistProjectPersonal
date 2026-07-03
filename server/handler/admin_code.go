@@ -20,9 +20,9 @@ type AdminCodeHandler struct{}
 func NewAdminCodeHandler() *AdminCodeHandler { return &AdminCodeHandler{} }
 
 type createCodeRequest struct {
-	FolderID    uint   `json:"folder_id" binding:"required"`
-	MaxUses     int    `json:"max_uses"`
-	ExpiresAt   string `json:"expires_at"`
+	FolderID  uint   `json:"folder_id" binding:"required"`
+	MaxUses   int    `json:"max_uses"`
+	ExpiresAt string `json:"expires_at"`
 }
 
 type updateCodeRequest struct {
@@ -53,7 +53,25 @@ func (h *AdminCodeHandler) List(c *gin.Context) {
 	}
 
 	codes, total := database.Store.AccessCodes.ListCodes(page, pageSize)
-	middleware.RespondSuccess(c, gin.H{"codes": codes, "total": total, "page": page, "size": pageSize})
+
+	// Enrich each code with folder info
+	type codeWithFolder struct {
+		model.AccessCode
+		Folder *model.Folder `json:"folder"`
+	}
+	result := make([]codeWithFolder, 0, len(codes))
+	for _, code := range codes {
+		item := codeWithFolder{AccessCode: code}
+		if code.FolderID > 0 {
+			if rec, ok := database.Store.Folders.FindByID(code.FolderID); ok {
+				f := database.Store.Folders.ToModel(rec)
+				item.Folder = &f
+			}
+		}
+		result = append(result, item)
+	}
+
+	middleware.RespondSuccess(c, gin.H{"codes": result, "total": total, "page": page, "size": pageSize})
 }
 
 func (h *AdminCodeHandler) Create(c *gin.Context) {

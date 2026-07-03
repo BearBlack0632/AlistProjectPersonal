@@ -30,15 +30,19 @@ func NewAdminBaiduHandler(alistClient *service.AlistClient, cfg *config.Config) 
 	return &AdminBaiduHandler{alistClient: alistClient, cfg: cfg}
 }
 
-// Auth returns the Baidu OAuth authorization URL for the frontend to open
-func (h *AdminBaiduHandler) Auth(c *gin.Context) {
-	// Build callback URL: same origin as the current request + /api/admin/baidu/callback
+// callbackURL returns the fixed OAuth callback URL for this application.
+// The redirect_uri must match exactly what is configured in the Baidu developer console.
+func (h *AdminBaiduHandler) callbackURL(c *gin.Context) string {
 	scheme := "http"
 	if c.Request.TLS != nil {
 		scheme = "https"
 	}
-	// Use the Host header (works in both dev proxy and production)
-	callbackURL := fmt.Sprintf("%s://%s/api/admin/baidu/callback", scheme, c.Request.Host)
+	return fmt.Sprintf("%s://%s/api/admin/baidu/callback", scheme, c.Request.Host)
+}
+
+// Auth returns the Baidu OAuth authorization URL for the frontend to open
+func (h *AdminBaiduHandler) Auth(c *gin.Context) {
+	callbackURL := h.callbackURL(c)
 
 	authURL := fmt.Sprintf(
 		"%s?response_type=code&client_id=%s&redirect_uri=%s&scope=basic+netdisk",
@@ -69,7 +73,8 @@ func (h *AdminBaiduHandler) Callback(c *gin.Context) {
 		return
 	}
 
-	refreshToken, err := h.exchangeBaiduCode(req.Code)
+	callbackURL := h.callbackURL(c)
+	refreshToken, err := h.exchangeBaiduCode(req.Code, callbackURL)
 	if err != nil {
 		middleware.RespondError(c, http.StatusInternalServerError, "failed to exchange authorization code")
 		return
@@ -87,13 +92,13 @@ func (h *AdminBaiduHandler) Callback(c *gin.Context) {
 }
 
 // exchangeBaiduCode exchanges an authorization code for a refresh_token
-func (h *AdminBaiduHandler) exchangeBaiduCode(code string) (string, error) {
+func (h *AdminBaiduHandler) exchangeBaiduCode(code string, redirectURI string) (string, error) {
 	resp, err := http.PostForm(baiduTokenURL, url.Values{
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"client_id":     {h.cfg.BaiduClientID},
 		"client_secret": {h.cfg.BaiduClientSecret},
-		"redirect_uri":  {"oob"},
+		"redirect_uri":  {redirectURI},
 	})
 	if err != nil {
 		return "", fmt.Errorf("failed to call Baidu token API: %v", err)

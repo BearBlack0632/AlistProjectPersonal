@@ -18,6 +18,9 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	r := gin.Default()
 
 	// Global middleware chain (order matters)
+	// NOTE: gzip is intentionally omitted — it would buffer streaming file
+	// proxy responses and break video Range requests. Compression is handled
+	// by the reverse proxy (nginx / Cloudflare) in production.
 	r.Use(middleware.SecurityHeaders())
 	r.Use(middleware.RequestID())
 	r.Use(middleware.RequestBodyLimit(cfg.MaxBodySize))
@@ -36,15 +39,15 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	adminUserHandler := handler.NewAdminUserHandler()
 	adminFolderHandler := handler.NewAdminFolderHandler(alistClient)
 	adminCodeHandler := handler.NewAdminCodeHandler()
-	adminPermissionHandler := handler.NewAdminPermissionHandler()
+	accessHandler := handler.NewAccessHandler()
+	adminPermissionHandler := handler.NewAdminPermissionHandler(accessHandler)
 	adminStatsHandler := handler.NewAdminStatsHandler()
 	adminStorageHandler := handler.NewAdminStorageHandler(alistClient)
 	adminBaiduHandler := handler.NewAdminBaiduHandler(alistClient, cfg)
 	adminFileHandler := handler.NewAdminFileHandler(alistClient)
 	adminSettingHandler := handler.NewAdminSettingHandler()
 	adminMonitorHandler := handler.NewAdminMonitorHandler(cfg, alistClient, tunnelManager)
-	accessHandler := handler.NewAccessHandler()
-	filesHandler := handler.NewFilesHandler(alistClient)
+	filesHandler := handler.NewFilesHandler(alistClient, accessHandler)
 	userHandler := handler.NewUserHandler()
 
 	// Auth routes (public + rate limited)
@@ -74,6 +77,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		admin.DELETE("/users/:id", adminUserHandler.Delete)
 		admin.GET("/users/:id/permissions", adminUserHandler.Permissions)
 		admin.GET("/users/:id/logs", adminUserHandler.Logs)
+		admin.GET("/users/:id/folder-access", adminUserHandler.FolderAccess)
 
 		// Folder management
 		admin.GET("/folders", adminFolderHandler.List)
@@ -152,6 +156,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		files.GET("/info", filesHandler.Info)
 		files.GET("/download", filesHandler.Download)
 		files.GET("/preview", filesHandler.Preview)
+		files.GET("/proxy", filesHandler.Proxy)
 	}
 
 	// User routes (authenticated + sensitive rate limit)
@@ -161,6 +166,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		user.PUT("/profile", userHandler.UpdateProfile)
 		user.PUT("/password", userHandler.ChangePassword)
 		user.GET("/logs", userHandler.MyLogs)
+		user.GET("/access-codes", userHandler.MyAccessCodes)
 	}
 
 	return r

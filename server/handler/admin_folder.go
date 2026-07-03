@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
 	"strconv"
 
@@ -21,12 +23,15 @@ func NewAdminFolderHandler(alistClient *service.AlistClient) *AdminFolderHandler
 }
 
 type createFolderRequest struct {
-	Name        string `json:"name" binding:"required"`
-	AlistPath   string `json:"alist_path" binding:"required"`
-	Description string `json:"description"`
-	IsPublic    bool   `json:"is_public"`
-	ParentID    *uint  `json:"parent_id"`
-	SortOrder   int    `json:"sort_order"`
+	Name          string `json:"name" binding:"required"`
+	AlistPath     string `json:"alist_path" binding:"required"`
+	Description   string `json:"description"`
+	IsPublic      bool   `json:"is_public"`
+	ParentID      *uint  `json:"parent_id"`
+	SortOrder     int    `json:"sort_order"`
+	AutoGenCode   bool   `json:"auto_gen_code"`
+	CodeMaxUses   int    `json:"code_max_uses"`
+	CodeExpiresAt string `json:"code_expires_at"`
 }
 
 type updateFolderRequest struct {
@@ -72,7 +77,28 @@ func (h *AdminFolderHandler) Create(c *gin.Context) {
 		middleware.RespondError(c, http.StatusInternalServerError, "failed to create folder")
 		return
 	}
-	middleware.RespondCreated(c, folder)
+
+	// Auto-generate access code if requested
+	var accessCode *model.AccessCode
+	if req.AutoGenCode {
+		code := generateAccessCode()
+		accessCode = &model.AccessCode{
+			Code:      code,
+			FolderID:  folder.ID,
+			MaxUses:   req.CodeMaxUses,
+			IsActive:  true,
+			ExpiresAt: parseOptionalTime(req.CodeExpiresAt),
+		}
+		if uid, ok := c.Get("user_id"); ok {
+			accessCode.CreatedBy = uid.(uint)
+		}
+		if err := database.Store.AccessCodes.CreateAccessCode(accessCode); err != nil {
+			middleware.RespondError(c, http.StatusInternalServerError, "folder created but failed to generate access code")
+			return
+		}
+	}
+
+	middleware.RespondCreated(c, gin.H{"folder": folder, "access_code": accessCode})
 }
 
 func (h *AdminFolderHandler) Update(c *gin.Context) {
@@ -187,10 +213,16 @@ func (h *AdminFolderHandler) Files(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "50"))
 
-	files, err := h.alistClient.ListFiles(folder.AlistPath, page, pageSize)
+	files, err := h.alistClient.ListFiles(extractAlistPath(folder.AlistPath), page, pageSize)
 	if err != nil {
 		middleware.RespondError(c, http.StatusInternalServerError, "failed to list files")
 		return
 	}
 	middleware.RespondSuccess(c, files)
+}
+
+func generateAccessCode() string {
+	bytes := make([]byte, 4)
+	rand.Read(bytes)
+	return hex.EncodeToString(bytes)[:8]
 }

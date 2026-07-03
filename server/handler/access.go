@@ -7,6 +7,7 @@ import (
 
 	"alist-gateway/database"
 	"alist-gateway/middleware"
+	"alist-gateway/model"
 
 	"github.com/gin-gonic/gin"
 )
@@ -53,12 +54,36 @@ func (h *AccessHandler) Unlock(c *gin.Context) {
 	database.Store.AccessCodes.UpdateAccessCode(code)
 
 	if uid, exists := c.Get("user_id"); exists {
+		userID := uid.(uint)
+
+		// Update in-memory cache
 		h.mu.Lock()
-		if h.unlocked[uid.(uint)] == nil {
-			h.unlocked[uid.(uint)] = make(map[uint]time.Time)
+		if h.unlocked[userID] == nil {
+			h.unlocked[userID] = make(map[uint]time.Time)
 		}
-		h.unlocked[uid.(uint)][code.FolderID] = time.Now()
+		h.unlocked[userID][code.FolderID] = time.Now()
 		h.mu.Unlock()
+
+		// Persist user <-> access_code binding
+		if _, err := database.Store.UserAccessCodes.FindByUserAndCode(userID, code.ID); err != nil {
+			uac := &model.UserAccessCode{
+				UserID:       userID,
+				AccessCodeID: code.ID,
+				FolderID:     code.FolderID,
+			}
+			database.Store.UserAccessCodes.Create(uac)
+		}
+
+		// Persist permission to database so user keeps access after re-entry
+		if _, err := database.Store.Permissions.FindByUserAndFolder(userID, code.FolderID); err != nil {
+			perm := &model.UserFolderPermission{
+				UserID:     userID,
+				FolderID:   code.FolderID,
+				Permission: model.PermRead,
+				GrantedBy:  code.CreatedBy,
+			}
+			database.Store.Permissions.CreatePermission(perm)
+		}
 	}
 
 	// Return folder info
@@ -82,4 +107,13 @@ func (h *AccessHandler) IsFolderUnlocked(userID, folderID uint) bool {
 		return false
 	}
 	return time.Since(t) < 24*time.Hour
+}
+
+// ClearUserFolderUnlock removes the in-memory unlock entry for a user+folder
+func (h *AccessHandler) ClearUserFolderUnlock(userID, folderID uint) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.unlocked[userID] != nil {
+		delete(h.unlocked[userID], folderID)
+	}
 }

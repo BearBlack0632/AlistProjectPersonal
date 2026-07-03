@@ -60,10 +60,8 @@ async function loadPreview() {
 
   loading.value = true
   try {
-    const res = await filesApi.getPreviewUrl(folderId, path)
-    if (res.code === 0) {
-      previewUrl.value = res.data.url
-    }
+    // Use proxy URL that streams through the Gateway (works for video/image/audio)
+    previewUrl.value = filesApi.getProxyUrl(folderId, path)
   } catch {
     ElMessage.error(t('files.loadPreviewFailed'))
   } finally {
@@ -78,10 +76,9 @@ async function download() {
   if (!folderId || !path) return
 
   try {
-    const res = await filesApi.getDownloadUrl(folderId, path)
-    if (res.code === 0 && res.data.url) {
-      window.open(res.data.url, '_blank')
-    }
+    // Use proxy URL with download=1 to trigger file download through Gateway
+    const url = filesApi.getProxyUrl(folderId, path, true)
+    window.open(url, '_blank')
   } catch {
     ElMessage.error(t('files.downloadFailed'))
   }

@@ -1,1 +1,2 @@
 id,name,alist_path,description,is_public,parent_id,sort_order,status,created_at,updated_at
+2,BKoffice,http://localhost:5244/baidu,,false,,0,active,2026-07-03T15:37:33+08:00,2026-07-03T15:37:33+08:00

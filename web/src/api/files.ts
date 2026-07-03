@@ -24,6 +24,14 @@ export const filesApi = {
       params: { folder_id: folderId, path },
     }) as Promise<any>
   },
+
+  /** Build a proxy URL that streams the file through the Gateway (supports video/audio preview) */
+  getProxyUrl(folderId: number, path: string, download = false) {
+    const token = localStorage.getItem('token') || ''
+    const base = `/api/files/proxy?folder_id=${folderId}&path=${encodeURIComponent(path)}`
+    const sep = '&'
+    return `${base}${download ? sep + 'download=1' : ''}&_t=${token}`
+  },
 }
 
 export const accessApi = {
@@ -43,6 +51,10 @@ export const userApi = {
 
   getMyLogs(params?: { page?: number; page_size?: number }) {
     return request.get('/user/logs', { params }) as Promise<any>
+  },
+
+  getMyAccessCodes() {
+    return request.get('/user/access-codes') as Promise<any>
   },
 }
 

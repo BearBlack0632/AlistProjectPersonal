@@ -32,6 +32,20 @@ func main() {
 
 	authService := service.NewAuthService(cfg.JWTSecret, cfg.JWTExpiryHours)
 	alistClient := service.NewAlistClient(cfg.AlistURL, cfg.AlistToken)
+
+	// Auto-login to Alist if credentials are provided and no token is set
+	if cfg.AlistAdminPass != "" && alistClient.Token == "" {
+		log.Println("Attempting auto-login to Alist...")
+		token, err := alistClient.Login("admin", cfg.AlistAdminPass)
+		if err != nil {
+			log.Printf("WARNING: Alist auto-login failed: %v", err)
+			log.Printf("WARNING: Alist proxy features will not work. Set ALIST_TOKEN in .env or fix credentials.")
+		} else {
+			alistClient.SetToken(token)
+			log.Println("Auto-login to Alist successful, token acquired")
+		}
+	}
+
 	tunnelManager := service.NewTunnelManager()
 
 	r := router.Setup(cfg, authService, alistClient, accountLockout, ipBlockList, tunnelManager)

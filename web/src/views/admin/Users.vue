@@ -30,6 +30,13 @@
             <el-tag :type="row.status === 'active' ? 'success' : 'warning'" size="small">{{ row.status }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column :label="$t('admin.users.folderAccess')" width="140">
+          <template #default="{ row }">
+            <el-button type="primary" link size="small" @click="openFolderAccess(row)">
+              {{ folderAccessCounts[row.id] !== undefined ? folderAccessCounts[row.id] : '-' }} {{ $t('admin.users.folderAccess') }}
+            </el-button>
+          </template>
+        </el-table-column>
         <el-table-column :label="$t('admin.users.created')" width="180">
           <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
         </el-table-column>
@@ -50,6 +57,7 @@
       </div>
     </el-card>
 
+    <!-- Edit/Create User Dialog -->
     <el-dialog v-model="dialogVisible" :title="isEdit ? $t('admin.users.editUser') : $t('admin.users.createUser')" width="500px">
       <el-form :model="form" label-width="100px">
         <el-form-item :label="$t('admin.users.username')" v-if="!isEdit">
@@ -79,6 +87,32 @@
         <el-button type="primary" @click="submitForm" :loading="submitting">{{ isEdit ? $t('common.update') : $t('common.create') }}</el-button>
       </template>
     </el-dialog>
+
+    <!-- Folder Access Dialog -->
+    <el-dialog v-model="folderDialogVisible" :title="$t('admin.users.folderAccessTitle')" width="600px">
+      <p class="folder-dialog-desc">{{ $t('admin.users.folderAccessDesc') }} - <strong>{{ currentUserName }}</strong></p>
+      <el-table :data="folderAccessList" v-loading="folderLoading" stripe size="small">
+        <el-table-column :label="$t('admin.users.folderName')" min-width="180">
+          <template #default="{ row }">{{ row.folder.name }}</template>
+        </el-table-column>
+        <el-table-column :label="$t('admin.users.accessStatus')" width="120" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.has_permission" type="success" size="small">{{ $t('admin.users.granted') }}</el-tag>
+            <el-tag v-else type="info" size="small">{{ $t('admin.users.notGranted') }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('admin.users.actions')" width="120" align="center">
+          <template #default="{ row }">
+            <el-button v-if="!row.has_permission" type="success" link size="small" @click="grantAccess(row)">{{ $t('admin.users.grantAccess') }}</el-button>
+            <el-popconfirm v-else :title="$t('admin.users.revokeConfirm')" @confirm="revokeAccess(row)">
+              <template #reference>
+                <el-button type="danger" link size="small">{{ $t('admin.users.revokeAccess') }}</el-button>
+              </template>
+            </el-popconfirm>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
@@ -103,6 +137,14 @@ const isEdit = ref(false)
 const editId = ref(0)
 const submitting = ref(false)
 
+// Folder access state
+const folderDialogVisible = ref(false)
+const folderLoading = ref(false)
+const folderAccessList = ref<any[]>([])
+const folderAccessCounts = ref<Record<number, number>>({})
+const currentUserId = ref(0)
+const currentUserName = ref('')
+
 const form = reactive({ username: '', password: '', email: '', role: 'user', status: 'active' })
 
 async function loadUsers() {
@@ -112,9 +154,74 @@ async function loadUsers() {
     if (res.code === 0) {
       users.value = res.data.users || []
       total.value = res.data.total || 0
+      // Load folder access counts for all users
+      loadAllFolderCounts()
     }
   } finally {
     loading.value = false
+  }
+}
+
+async function loadAllFolderCounts() {
+  for (const user of users.value) {
+    try {
+      const res = await adminApi.getUserFolderAccess(user.id)
+      if (res.code === 0) {
+        const count = (res.data || []).filter((item: any) => item.has_permission).length
+        folderAccessCounts.value[user.id] = count
+      }
+    } catch {
+      folderAccessCounts.value[user.id] = 0
+    }
+  }
+}
+
+async function openFolderAccess(user: User) {
+  currentUserId.value = user.id
+  currentUserName.value = user.username
+  folderDialogVisible.value = true
+  folderLoading.value = true
+  try {
+    const res = await adminApi.getUserFolderAccess(user.id)
+    if (res.code === 0) {
+      folderAccessList.value = res.data || []
+    }
+  } finally {
+    folderLoading.value = false
+  }
+}
+
+async function grantAccess(row: any) {
+  try {
+    const res = await adminApi.createPermission({
+      user_id: currentUserId.value,
+      folder_id: row.folder.id,
+      permission: 'read',
+    })
+    if (res.code === 0) {
+      row.has_permission = true
+      row.permission_id = res.data.id
+      row.permission = 'read'
+      folderAccessCounts.value[currentUserId.value] = (folderAccessCounts.value[currentUserId.value] || 0) + 1
+      ElMessage.success(t('admin.users.accessGranted'))
+    }
+  } catch {
+    ElMessage.error(t('admin.users.accessFailed'))
+  }
+}
+
+async function revokeAccess(row: any) {
+  try {
+    const res = await adminApi.deletePermission(row.permission_id)
+    if (res.code === 0) {
+      row.has_permission = false
+      row.permission_id = 0
+      row.permission = ''
+      folderAccessCounts.value[currentUserId.value] = Math.max(0, (folderAccessCounts.value[currentUserId.value] || 0) - 1)
+      ElMessage.success(t('admin.users.accessRevoked'))
+    }
+  } catch {
+    ElMessage.error(t('admin.users.accessFailed'))
   }
 }
 
@@ -181,4 +288,5 @@ onMounted(loadUsers)
 .card-header { display: flex; align-items: center; justify-content: space-between; }
 .toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
 .pagination { margin-top: 16px; display: flex; justify-content: center; }
+.folder-dialog-desc { color: var(--text-color-secondary, #909399); margin: 0 0 16px; font-size: 13px; }
 </style>

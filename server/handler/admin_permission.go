@@ -12,9 +12,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type AdminPermissionHandler struct{}
+type AdminPermissionHandler struct {
+	accessHandler *AccessHandler
+}
 
-func NewAdminPermissionHandler() *AdminPermissionHandler { return &AdminPermissionHandler{} }
+func NewAdminPermissionHandler(accessHandler *AccessHandler) *AdminPermissionHandler {
+	return &AdminPermissionHandler{accessHandler: accessHandler}
+}
 
 type createPermRequest struct {
 	UserID     uint   `json:"user_id" binding:"required"`
@@ -88,6 +92,23 @@ func (h *AdminPermissionHandler) Delete(c *gin.Context) {
 		middleware.RespondError(c, http.StatusBadRequest, "invalid permission id")
 		return
 	}
+
+	// Look up the permission record before deleting to get user_id and folder_id
+	rec, ok := database.Store.Permissions.FindByID(uint(id))
+	if ok {
+		perm := database.Store.Permissions.ToModel(rec)
+
+		// Clean up all three access layers:
+		// 1. Remove persistent user <-> access_code bindings
+		database.Store.UserAccessCodes.DeleteByUserAndFolder(perm.UserID, perm.FolderID)
+
+		// 2. Clear in-memory unlock cache
+		if h.accessHandler != nil {
+			h.accessHandler.ClearUserFolderUnlock(perm.UserID, perm.FolderID)
+		}
+	}
+
+	// 3. Remove the permission record itself
 	database.Store.Permissions.Delete(uint(id))
 	middleware.RespondSuccess(c, nil)
 }

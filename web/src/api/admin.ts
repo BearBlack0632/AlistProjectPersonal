@@ -26,12 +26,16 @@ export const adminApi = {
     return request.get(`/admin/users/${id}/logs`, { params }) as Promise<any>
   },
 
+  getUserFolderAccess(id: number) {
+    return request.get(`/admin/users/${id}/folder-access`) as Promise<any>
+  },
+
   // Folders
   getFolders(params?: { page?: number; page_size?: number; search?: string }) {
     return request.get('/admin/folders', { params }) as Promise<any>
   },
 
-  createFolder(data: { name: string; alist_path: string; description?: string; is_public?: boolean; parent_id?: number; sort_order?: number }) {
+  createFolder(data: { name: string; alist_path: string; description?: string; is_public?: boolean; parent_id?: number; sort_order?: number; auto_gen_code?: boolean; code_max_uses?: number; code_expires_at?: string }) {
     return request.post('/admin/folders', data) as Promise<any>
   },
 

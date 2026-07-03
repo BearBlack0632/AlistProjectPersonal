@@ -48,3 +48,84 @@ id,user_id,folder_id,action,file_path,ip_address,user_agent,status_code,created_
 37,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T11:15:09+08:00
 38,1,,POST /api/admin/monitor/tunnel/stop,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T11:16:32+08:00
 39,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T11:16:34+08:00
+40,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T14:52:47+08:00
+41,1,,GET /api/admin/storages,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T15:01:44+08:00
+42,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,2026-07-03T15:05:45+08:00
+43,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,2026-07-03T15:05:45+08:00
+44,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,2026-07-03T15:11:26+08:00
+45,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,2026-07-03T15:11:26+08:00
+46,1,,POST /api/admin/folders,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",201,2026-07-03T15:26:58+08:00
+47,1,,GET /api/admin/folders/1/visibility,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-03T15:27:02+08:00
+48,1,,GET /api/admin/folders/1/visibility,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-03T15:27:17+08:00
+49,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,2026-07-03T15:28:04+08:00
+50,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,2026-07-03T15:28:04+08:00
+51,1,,PUT /api/admin/folders/1,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:29:48+08:00
+52,1,,PUT /api/admin/folders/1,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:30:12+08:00
+53,1,,DELETE /api/admin/folders/1,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:36:14+08:00
+54,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:36:26+08:00
+55,1,,POST /api/admin/folders,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",201,2026-07-03T15:37:33+08:00
+56,1,,GET /api/admin/folders/2/visibility,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",404,2026-07-03T15:37:47+08:00
+57,1,,DELETE /api/admin/codes/2,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:37:55+08:00
+58,1,,DELETE /api/admin/codes/3,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:37:57+08:00
+59,1,,DELETE /api/admin/codes/1,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:37:59+08:00
+60,1,,POST /api/admin/codes,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",201,2026-07-03T15:38:03+08:00
+61,2,,POST /api/access/unlock,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:41:10+08:00
+62,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T15:41:12+08:00
+63,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T15:43:36+08:00
+64,2,,POST /api/access/unlock,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:44:10+08:00
+65,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T15:44:12+08:00
+66,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T15:46:42+08:00
+67,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:55:15+08:00
+68,1,,POST /api/admin/monitor/tunnel/stop,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:56:14+08:00
+69,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:56:15+08:00
+70,2,,POST /api/access/unlock,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:57:05+08:00
+71,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T15:57:06+08:00
+72,2,,POST /api/access/unlock,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T15:57:47+08:00
+73,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T15:58:08+08:00
+74,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:05:43+08:00
+75,2,,POST /api/access/unlock,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:06:33+08:00
+76,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T16:06:35+08:00
+77,2,,GET /api/files/list,,115.206.99.51,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T16:07:10+08:00
+78,2,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:13:47+08:00
+79,2,,GET /api/files/list,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T16:13:48+08:00
+80,2,,GET /api/files/list,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T16:16:33+08:00
+81,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:17:12+08:00
+82,1,,GET /api/files/list,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T16:17:13+08:00
+83,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:21:01+08:00
+84,1,,GET /api/files/list,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",500,2026-07-03T16:41:03+08:00
+85,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:51:41+08:00
+86,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:51:54+08:00
+87,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:52:11+08:00
+88,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:52:16+08:00
+89,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:52:40+08:00
+90,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T16:54:30+08:00
+91,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:54:45+08:00
+92,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:54:50+08:00
+93,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:55:01+08:00
+94,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T16:55:36+08:00
+95,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T17:04:12+08:00
+96,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:04:40+08:00
+97,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:04:45+08:00
+98,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:04:55+08:00
+99,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:05:31+08:00
+100,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:06:46+08:00
+101,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T17:08:08+08:00
+102,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:08:21+08:00
+103,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:08:27+08:00
+104,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:08:39+08:00
+105,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:09:14+08:00
+106,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:10:20+08:00
+107,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:15:24+08:00
+108,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:25:29+08:00
+109,1,,GET /api/files/proxy,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",403,2026-07-03T17:55:34+08:00
+110,1,,GET /api/files/proxy,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,500,2026-07-03T18:06:09+08:00
+111,1,,GET /api/files/proxy,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,403,2026-07-03T18:07:42+08:00
+112,1,,GET /api/files/proxy,,::1,Mozilla/5.0 (Windows NT; Windows NT 10.0; zh-CN) WindowsPowerShell/5.1.18362.1171,403,2026-07-03T18:08:58+08:00
+113,,,POST /api/v2/app/version,,::1,Go-http-client/1.1,404,2026-07-03T18:12:16+08:00
+114,,,POST /api/v2/auth/login,,::1,Go-http-client/1.1,404,2026-07-03T18:12:16+08:00
+115,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T18:21:49+08:00
+116,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T18:24:31+08:00
+117,1,,POST /api/access/unlock,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T18:37:21+08:00
+118,1,,DELETE /api/admin/permissions/2,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T18:37:53+08:00
+119,1,,DELETE /api/admin/permissions/1,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T18:37:56+08:00
+120,1,,POST /api/admin/monitor/tunnel/start,,::1,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",200,2026-07-03T18:40:14+08:00

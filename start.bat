@@ -39,49 +39,63 @@ echo   Alist Gateway - Build ^& Run Script
 echo ========================================
 echo.
 
-:: ---- Step 1: Stop existing services ----
-echo [1/6] Checking for running services...
+:: ---- Step 1: Stop ALL existing services on relevant ports ----
+echo [1/6] Stopping any running services on ports %FRONTEND_PORT%, %BACKEND_PORT%, %ALIST_PORT%, 5173...
 
 :: Kill process on frontend port
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%FRONTEND_PORT%" ^| findstr "LISTENING"') do (
-    echo   Stopping frontend process on port %FRONTEND_PORT% (PID: %%a^)
+    echo   Stopping frontend on port %FRONTEND_PORT% ^(PID: %%a^)
     taskkill /F /PID %%a >nul 2>&1
 )
 
 :: Kill process on backend port
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| findstr "LISTENING"') do (
-    echo   Stopping backend process on port %BACKEND_PORT% (PID: %%a^)
+    echo   Stopping backend on port %BACKEND_PORT% ^(PID: %%a^)
     taskkill /F /PID %%a >nul 2>&1
 )
 
-:: Also kill any previous node dev server processes
+:: Kill process on Alist port
+for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%ALIST_PORT%" ^| findstr "LISTENING"') do (
+    echo   Stopping Alist on port %ALIST_PORT% ^(PID: %%a^)
+    taskkill /F /PID %%a >nul 2>&1
+)
+
+:: Kill any previous node dev server processes on port 5173
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":5173" ^| findstr "LISTENING"') do (
-    echo   Stopping old dev server on port 5173 (PID: %%a^)
+    echo   Stopping old dev server on port 5173 ^(PID: %%a^)
     taskkill /F /PID %%a >nul 2>&1
 )
 
-echo   Done.
+:: Brief wait for ports to be released
+timeout /t 1 /nobreak >nul
+echo   All ports cleared.
 echo.
 
-:: ---- Step 2: Start Alist if not running ----
-echo [2/6] Checking Alist service...
-set "ALIST_RUNNING=0"
-for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%ALIST_PORT%" ^| findstr "LISTENING"') do (
-    set "ALIST_RUNNING=1"
-)
-if "%ALIST_RUNNING%"=="1" (
-    echo   Alist is already running on port %ALIST_PORT%.
-) else (
-    if exist "%ALIST_DIR%\alist.exe" (
-        echo   Starting Alist on port %ALIST_PORT%...
-        start "Alist-Server" /B "%ALIST_DIR%\alist.exe" server
-        timeout /t 3 /nobreak >nul
-        echo   Alist started.
-        echo   Alist admin: http://localhost:%ALIST_PORT%
-    ) else (
-        echo   [WARN] Alist not found at %ALIST_DIR%\alist.exe
-        echo   [INFO] Storage management features will be unavailable.
+:: ---- Step 2: Start Alist ----
+echo [2/6] Starting Alist service...
+if exist "%ALIST_DIR%\alist.exe" (
+    pushd "%ALIST_DIR%"
+    start "Alist-Server" /B "%ALIST_DIR%\alist.exe" server
+    popd
+    echo   Waiting for Alist to be ready...
+    set "ALIST_READY=0"
+    for /L %%i in (1,1,10) do (
+        if "!ALIST_READY!"=="0" (
+            timeout /t 1 /nobreak >nul
+            for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%ALIST_PORT%" ^| findstr "LISTENING"') do (
+                set "ALIST_READY=1"
+            )
+        )
     )
+    if "!ALIST_READY!"=="1" (
+        echo   Alist started on port %ALIST_PORT%.
+    ) else (
+        echo   [WARN] Alist may not have started correctly.
+    )
+    echo   Alist admin: http://localhost:%ALIST_PORT%
+) else (
+    echo   [WARN] Alist not found at %ALIST_DIR%\alist.exe
+    echo   [INFO] Storage management features will be unavailable.
 )
 echo.
 
@@ -101,24 +115,13 @@ if not exist "%WEB_DIR%\node_modules" (
 echo   Dependencies OK.
 echo.
 
-:: ---- Step 4: Build frontend ----
-echo [4/6] Building frontend...
-cd /d "%WEB_DIR%"
-call npx vue-tsc --noEmit
-if errorlevel 1 (
-    echo   [WARN] TypeScript check found issues, continuing build...
-)
-call npx vite build
-if errorlevel 1 (
-    echo   [ERROR] Frontend build failed!
-    pause
-    exit /b 1
-)
-echo   Frontend build successful.
+:: ---- Step 4: Build frontend (skipped in dev mode, dev server serves directly) ----
+echo [4/6] Skipping production build (dev server will be used)...
+echo   Frontend will be served by Vite dev server.
 echo.
 
-:: ---- Step 5: Start services ----
-echo [5/6] Starting services...
+:: ---- Step 5: Build & Start backend ----
+echo [5/6] Building and starting backend...
 
 :: Ensure data directory exists for CSV storage
 if not exist "%SERVER_DIR%\data" (
@@ -126,10 +129,10 @@ if not exist "%SERVER_DIR%\data" (
     echo   Created data directory: %SERVER_DIR%\data
 )
 
-:: Start backend if Go is available
+:: Always recompile backend
 where go >nul 2>&1
 if %errorlevel%==0 (
-    echo   Building Go backend...
+    echo   Compiling Go backend...
     cd /d "%SERVER_DIR%"
     go build -o gateway.exe .
     if errorlevel 1 (
@@ -137,7 +140,7 @@ if %errorlevel%==0 (
         pause
         exit /b 1
     )
-    echo   Starting Go backend on port %BACKEND_PORT%...
+    echo   Build OK. Starting Go backend on port %BACKEND_PORT%...
     echo   Data stored in: %SERVER_DIR%\data\
     echo   Admin account:  admin / admin123
     start "AlistGateway-Server" /B "%SERVER_DIR%\gateway.exe"
@@ -172,18 +175,26 @@ if %errorlevel%==0 (
     echo   Backend:  http://localhost:%BACKEND_PORT%
 )
 echo.
-echo   Press any key to stop all services...
+echo   Type Y and press Enter to stop all services...
 echo ========================================
-pause >nul
-
-:: Cleanup on exit
-echo.
-echo Stopping services...
-for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%FRONTEND_PORT%" ^| findstr "LISTENING"') do (
-    taskkill /F /PID %%a >nul 2>&1
+set /p "CONFIRM="
+if /i "!CONFIRM!"=="Y" (
+    :: Cleanup on exit
+    echo.
+    echo Stopping services...
+    for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%FRONTEND_PORT%" ^| findstr "LISTENING"') do (
+        taskkill /F /PID %%a >nul 2>&1
+    )
+    for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| findstr "LISTENING"') do (
+        taskkill /F /PID %%a >nul 2>&1
+    )
+    for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%ALIST_PORT%" ^| findstr "LISTENING"') do (
+        taskkill /F /PID %%a >nul 2>&1
+    )
+    echo All services stopped.
+) else (
+    echo.
+    echo Shutdown cancelled. Services are still running.
+    echo Close this window to keep them running.
 )
-for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| findstr "LISTENING"') do (
-    taskkill /F /PID %%a >nul 2>&1
-)
-echo All services stopped.
 pause

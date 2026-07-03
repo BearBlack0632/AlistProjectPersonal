@@ -11,13 +11,14 @@ import (
 
 // DataStore holds all CSV stores.
 type DataStore struct {
-	Users        *UserStore
-	Folders      *FolderStore
-	AccessCodes  *AccessCodeStore
-	Permissions  *PermissionStore
-	AccessLogs   *AccessLogStore
-	Visibilities *VisibilityStore
-	Settings     *SettingStore
+	Users           *UserStore
+	Folders         *FolderStore
+	AccessCodes     *AccessCodeStore
+	Permissions     *PermissionStore
+	AccessLogs      *AccessLogStore
+	Visibilities    *VisibilityStore
+	Settings        *SettingStore
+	UserAccessCodes *UserAccessCodeStore
 }
 
 // InitDataStore creates and loads all stores from the given data directory.
@@ -45,6 +46,9 @@ func InitDataStore(dataDir string) (*DataStore, error) {
 	ds.Settings = &SettingStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "settings.csv"),
 		[]string{"id", "key", "value", "created_at", "updated_at"})}
 
+	ds.UserAccessCodes = &UserAccessCodeStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "user_access_codes.csv"),
+		[]string{"id", "user_id", "access_code_id", "folder_id", "created_at"})}
+
 	// Load all stores from disk
 	if err := ds.Users.Load(); err != nil {
 		return nil, err
@@ -65,6 +69,9 @@ func InitDataStore(dataDir string) (*DataStore, error) {
 		return nil, err
 	}
 	if err := ds.Settings.Load(); err != nil {
+		return nil, err
+	}
+	if err := ds.UserAccessCodes.Load(); err != nil {
 		return nil, err
 	}
 	return ds, nil
@@ -305,6 +312,18 @@ func (s *PermissionStore) FindByUserID(userID uint) []model.UserFolderPermission
 	return perms
 }
 
+func (s *PermissionStore) FindByUserAndFolder(userID, folderID uint) (*model.UserFolderPermission, error) {
+	uidStr := strconv.FormatUint(uint64(userID), 10)
+	fidStr := strconv.FormatUint(uint64(folderID), 10)
+	for _, r := range s.List() {
+		if r["user_id"] == uidStr && r["folder_id"] == fidStr {
+			p := s.ToModel(r)
+			return &p, nil
+		}
+	}
+	return nil, ErrNotFound
+}
+
 // ===================== AccessLogStore =====================
 
 type AccessLogStore struct{ *CSVStore }
@@ -428,6 +447,83 @@ func (s *SettingStore) ListSettings() []model.Setting {
 		settings = append(settings, s.ToModel(r))
 	}
 	return settings
+}
+
+// ===================== UserAccessCodeStore =====================
+
+type UserAccessCodeStore struct{ *CSVStore }
+
+func (s *UserAccessCodeStore) ToModel(m map[string]string) model.UserAccessCode {
+	var uac model.UserAccessCode
+	MapToStruct(m, &uac)
+	return uac
+}
+
+func (s *UserAccessCodeStore) Create(uac *model.UserAccessCode) error {
+	rec := StructToMap(uac)
+	created, err := s.CSVStore.Create(rec)
+	if err != nil {
+		return err
+	}
+	*uac = s.ToModel(created)
+	return nil
+}
+
+func (s *UserAccessCodeStore) FindByUserID(userID uint) []model.UserAccessCode {
+	recs := s.FindWhere("user_id", strconv.FormatUint(uint64(userID), 10))
+	var out []model.UserAccessCode
+	for _, r := range recs {
+		out = append(out, s.ToModel(r))
+	}
+	return out
+}
+
+func (s *UserAccessCodeStore) FindByAccessCodeID(accessCodeID uint) []model.UserAccessCode {
+	recs := s.FindWhere("access_code_id", strconv.FormatUint(uint64(accessCodeID), 10))
+	var out []model.UserAccessCode
+	for _, r := range recs {
+		out = append(out, s.ToModel(r))
+	}
+	return out
+}
+
+func (s *UserAccessCodeStore) FindByUserAndCode(userID, accessCodeID uint) (*model.UserAccessCode, error) {
+	uidStr := strconv.FormatUint(uint64(userID), 10)
+	acidStr := strconv.FormatUint(uint64(accessCodeID), 10)
+	for _, r := range s.List() {
+		if r["user_id"] == uidStr && r["access_code_id"] == acidStr {
+			uac := s.ToModel(r)
+			return &uac, nil
+		}
+	}
+	return nil, ErrNotFound
+}
+
+func (s *UserAccessCodeStore) FindByUserAndFolder(userID, folderID uint) []model.UserAccessCode {
+	uidStr := strconv.FormatUint(uint64(userID), 10)
+	fidStr := strconv.FormatUint(uint64(folderID), 10)
+	var out []model.UserAccessCode
+	for _, r := range s.List() {
+		if r["user_id"] == uidStr && r["folder_id"] == fidStr {
+			out = append(out, s.ToModel(r))
+		}
+	}
+	return out
+}
+
+func (s *UserAccessCodeStore) DeleteByUserAndFolder(userID, folderID uint) int {
+	uidStr := strconv.FormatUint(uint64(userID), 10)
+	fidStr := strconv.FormatUint(uint64(folderID), 10)
+	count := 0
+	for _, r := range s.List() {
+		if r["user_id"] == uidStr && r["folder_id"] == fidStr {
+			if id, err := strconv.ParseUint(r["id"], 10, 64); err == nil {
+				s.CSVStore.Delete(uint(id))
+				count++
+			}
+		}
+	}
+	return count
 }
 
 // ===================== Errors =====================

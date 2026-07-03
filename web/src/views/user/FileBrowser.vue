@@ -167,10 +167,9 @@ async function loadFiles() {
 
 async function downloadFile(file: AlistFile) {
   try {
-    const res = await filesApi.getDownloadUrl(folderId.value, currentPath.value + '/' + file.name)
-    if (res.code === 0 && res.data.url) {
-      window.open(res.data.url, '_blank')
-    }
+    // Use proxy URL with download=1 to stream file through Gateway
+    const url = filesApi.getProxyUrl(folderId.value, currentPath.value + '/' + file.name, true)
+    window.open(url, '_blank')
   } catch {
     ElMessage.error(t('files.downloadFailed'))
   }

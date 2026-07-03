@@ -12,15 +12,21 @@ import (
 
 func AuthMiddleware(authService *service.AuthService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		header := c.GetHeader("Authorization")
-		if header == "" {
-			RespondError(c, http.StatusUnauthorized, "missing authorization header")
-			return
-		}
+		var tokenStr string
 
-		tokenStr := strings.TrimPrefix(header, "Bearer ")
-		if tokenStr == header {
-			RespondError(c, http.StatusUnauthorized, "invalid authorization format")
+		// Try Authorization header first
+		header := c.GetHeader("Authorization")
+		if header != "" {
+			tokenStr = strings.TrimPrefix(header, "Bearer ")
+			if tokenStr == header {
+				RespondError(c, http.StatusUnauthorized, "invalid authorization format")
+				return
+			}
+		} else if t := c.Query("_t"); t != "" {
+			// Fallback: accept token from query parameter (for <video>, <img>, window.open)
+			tokenStr = t
+		} else {
+			RespondError(c, http.StatusUnauthorized, "missing authorization header")
 			return
 		}
 
@@ -50,14 +56,18 @@ func AdminRequired() gin.HandlerFunc {
 
 func OptionalAuth(authService *service.AuthService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		header := c.GetHeader("Authorization")
-		if header == "" {
-			c.Next()
-			return
-		}
+		var tokenStr string
 
-		tokenStr := strings.TrimPrefix(header, "Bearer ")
-		if tokenStr == header {
+		header := c.GetHeader("Authorization")
+		if header != "" {
+			tokenStr = strings.TrimPrefix(header, "Bearer ")
+			if tokenStr == header {
+				c.Next()
+				return
+			}
+		} else if t := c.Query("_t"); t != "" {
+			tokenStr = t
+		} else {
 			c.Next()
 			return
 		}
