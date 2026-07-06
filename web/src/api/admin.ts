@@ -30,6 +30,10 @@ export const adminApi = {
     return request.get(`/admin/users/${id}/folder-access`) as Promise<any>
   },
 
+  getUserPassword(id: number) {
+    return request.get(`/admin/users/${id}/password`) as Promise<any>
+  },
+
   // Folders
   getFolders(params?: { page?: number; page_size?: number; search?: string }) {
     return request.get('/admin/folders', { params }) as Promise<any>
@@ -187,5 +191,9 @@ export const adminApi = {
 
   stopTunnel() {
     return request.post('/admin/monitor/tunnel/stop') as Promise<any>
+  },
+
+  setTunnelAutoStart(autoStart: boolean) {
+    return request.put('/admin/monitor/tunnel/auto-start', { auto_start: autoStart }) as Promise<any>
   },
 }

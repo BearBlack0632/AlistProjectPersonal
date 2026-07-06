@@ -95,6 +95,15 @@
             {{ tunnelRunning ? $t('admin.monitor.tunnelRunning') : $t('admin.monitor.tunnelStopped') }}
           </span>
         </div>
+        <div class="tunnel-info-item">
+          <span class="tunnel-label">{{ $t('admin.monitor.tunnelAutoStart') }}</span>
+          <el-switch
+            v-model="tunnelAutoStart"
+            :loading="savingAutoStart"
+            @change="onAutoStartChange"
+            class="tunnel-switch"
+          />
+        </div>
         <div v-if="tunnelRunning && tunnelUrl" class="tunnel-info-item tunnel-url-item">
           <span class="tunnel-label">{{ $t('admin.monitor.tunnelDomain') }}</span>
           <div class="tunnel-url-box">
@@ -208,6 +217,8 @@ const tunnelRunning = ref(false)
 const tunnelUrl = ref('')
 const tunnelStarting = ref(false)
 const tunnelStopping = ref(false)
+const tunnelAutoStart = ref(false)
+const savingAutoStart = ref(false)
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 let tunnelPollTimer: ReturnType<typeof setInterval> | null = null
 
@@ -273,6 +284,7 @@ async function loadTunnelStatus() {
       tunnelRunning.value = res.data.running
       tunnelUrl.value = res.data.tunnel_url || ''
       tunnelSwitch.value = res.data.running
+      tunnelAutoStart.value = res.data.auto_start || false
     }
   } catch {}
 }
@@ -331,6 +343,20 @@ function stopTunnelPolling() {
   if (tunnelPollTimer) {
     clearInterval(tunnelPollTimer)
     tunnelPollTimer = null
+  }
+}
+
+async function onAutoStartChange(val: string | number | boolean) {
+  const enabled: boolean = val === true || val === 'true'
+  savingAutoStart.value = true
+  try {
+    await adminApi.setTunnelAutoStart(enabled)
+    ElMessage.success(enabled ? t('admin.monitor.autoStartEnabled') : t('admin.monitor.autoStartDisabled'))
+  } catch {
+    tunnelAutoStart.value = !enabled // revert on failure
+    ElMessage.error(t('common.operationFailed'))
+  } finally {
+    savingAutoStart.value = false
   }
 }
 
@@ -432,7 +458,7 @@ onUnmounted(() => {
 .service-name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
   flex: 1;
 }
 
@@ -453,12 +479,12 @@ onUnmounted(() => {
 }
 
 .detail-row .label {
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   font-size: 13px;
 }
 
 .detail-row .value {
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
   font-size: 13px;
   font-weight: 500;
 }
@@ -477,12 +503,12 @@ onUnmounted(() => {
 
 .section-header h3 {
   margin: 0;
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
 }
 
 .access-info h4 {
   margin: 0 0 12px 0;
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
 }
 
 .access-links {
@@ -498,7 +524,7 @@ onUnmounted(() => {
 }
 
 .access-label {
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   font-size: 13px;
   min-width: 80px;
 }
@@ -521,7 +547,7 @@ onUnmounted(() => {
 
 .stat-desc {
   font-size: 14px;
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   margin-top: 8px;
 }
 
@@ -553,13 +579,13 @@ onUnmounted(() => {
 }
 
 .tunnel-label {
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   font-size: 13px;
   min-width: 80px;
 }
 
 .tunnel-value {
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
   font-size: 14px;
   font-weight: 500;
 }

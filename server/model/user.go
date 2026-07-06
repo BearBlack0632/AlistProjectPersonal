@@ -1,6 +1,11 @@
 package model
 
-import "time"
+import (
+	"fmt"
+	"time"
+
+	"alist-gateway/pwenc"
+)
 
 type Role string
 
@@ -23,6 +28,8 @@ type User struct {
 	PasswordHash string     `json:"password_hash,omitempty"`
 	Role         Role       `json:"role"`
 	Status       UserStatus `json:"status"`
+	WxOpenID     string     `json:"wx_openid,omitempty"`
+	WxUnionID    string     `json:"wx_unionid,omitempty"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
 }
@@ -39,4 +46,13 @@ func SafeUsers(users []User) []User {
 		users[i] = users[i].SafeUser()
 	}
 	return users
+}
+
+// RevealPassword decrypts the user's password and returns the plaintext.
+// Returns an error if the password is still a legacy bcrypt hash or decryption fails.
+func (u User) RevealPassword(encryptKey string) (string, error) {
+	if pwenc.IsBcryptHash(u.PasswordHash) {
+		return "", fmt.Errorf("password is in legacy bcrypt format")
+	}
+	return pwenc.Decrypt(u.PasswordHash, encryptKey)
 }

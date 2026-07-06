@@ -52,7 +52,11 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 
 	// Initialize handlers
 	authHandler := handler.NewAuthHandler(authService, accountLockout, ipBlockList)
-	adminUserHandler := handler.NewAdminUserHandler()
+
+	// WeChat Mini Program login (only if configured)
+	wxClient := service.NewWeChatClient(cfg.WxAppID, cfg.WxAppSecret)
+	wxLoginHandler := handler.NewWxLoginHandler(authService, wxClient, cfg.PasswordEncryptKey)
+	adminUserHandler := handler.NewAdminUserHandler(cfg.PasswordEncryptKey)
 	adminFolderHandler := handler.NewAdminFolderHandler(alistClient)
 	adminCodeHandler := handler.NewAdminCodeHandler()
 	accessHandler := handler.NewAccessHandler()
@@ -63,8 +67,15 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	adminFileHandler := handler.NewAdminFileHandler(alistClient)
 	adminSettingHandler := handler.NewAdminSettingHandler()
 	adminMonitorHandler := handler.NewAdminMonitorHandler(cfg, alistClient, tunnelManager)
+	adminSurveyHandler := handler.NewAdminSurveyHandler()
+	adminQuestionHandler := handler.NewAdminQuestionHandler()
+	adminSurveyImportHandler := handler.NewSurveyImportHandler()
+	adminSurveyTemplateHandler := handler.NewSurveyTemplateHandler()
+	adminFeedbackHandler := handler.NewAdminFeedbackHandler()
 	filesHandler := handler.NewFilesHandler(alistClient, accessHandler)
-	userHandler := handler.NewUserHandler()
+	userHandler := handler.NewUserHandler(cfg.PasswordEncryptKey)
+	surveyHandler := handler.NewSurveyHandler()
+	feedbackHandler := handler.NewFeedbackHandler()
 
 	// ---------- API routes (with gzip) ----------
 	// gzip is applied to API routes for smaller JSON responses.
@@ -77,6 +88,8 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	{
 		auth.POST("/login", middleware.AuthRateLimit(), authHandler.Login)
 		auth.POST("/register", middleware.RegisterRateLimit(), authHandler.Register)
+		auth.POST("/wx-login", wxLoginHandler.WxLogin)
+		auth.POST("/wx-binduser", middleware.AuthMiddleware(authService), wxLoginHandler.WxBindUser)
 	}
 
 	// Auth routes (authenticated)
@@ -100,6 +113,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		admin.GET("/users/:id/permissions", adminUserHandler.Permissions)
 		admin.GET("/users/:id/logs", adminUserHandler.Logs)
 		admin.GET("/users/:id/folder-access", adminUserHandler.FolderAccess)
+		admin.GET("/users/:id/password", adminUserHandler.GetPassword)
 
 		// Folder management
 		admin.GET("/folders", adminFolderHandler.List)
@@ -153,8 +167,43 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		admin.GET("/monitor/access", adminMonitorHandler.RecentAccess)
 		admin.POST("/monitor/tunnel/start", adminMonitorHandler.StartTunnel)
 		admin.POST("/monitor/tunnel/stop", adminMonitorHandler.StopTunnel)
+		admin.PUT("/monitor/tunnel/auto-start", adminMonitorHandler.SetTunnelAutoStart)
 		admin.GET("/monitor/tunnel/status", adminMonitorHandler.TunnelStatus)
+
+		// Survey management
+		admin.GET("/surveys", adminSurveyHandler.List)
+		admin.POST("/surveys", adminSurveyHandler.Create)
+		admin.GET("/surveys/:id", adminSurveyHandler.Get)
+		admin.PUT("/surveys/:id", adminSurveyHandler.Update)
+		admin.DELETE("/surveys/:id", adminSurveyHandler.Delete)
+		admin.POST("/surveys/:id/publish", adminSurveyHandler.Publish)
+		admin.POST("/surveys/:id/close", adminSurveyHandler.Close)
+		admin.GET("/surveys/:id/stats", adminSurveyHandler.GetStats)
+		admin.GET("/surveys/:id/stats/export", adminSurveyHandler.ExportStats)
+
+		// Question management
+		admin.POST("/questions/batch", adminQuestionHandler.BatchCreate)
+		admin.PUT("/questions/:id", adminQuestionHandler.Update)
+		admin.DELETE("/questions/:id", adminQuestionHandler.Delete)
+		admin.PUT("/surveys/:id/questions/reorder", adminQuestionHandler.Reorder)
+
+		// Survey import
+		admin.POST("/surveys/:id/import", adminSurveyImportHandler.ImportQuestions)
+
+		// Feedback management
+		admin.GET("/feedbacks", adminFeedbackHandler.List)
+		admin.GET("/feedbacks/:id", adminFeedbackHandler.Get)
+		admin.PUT("/feedbacks/:id", adminFeedbackHandler.Update)
+		admin.DELETE("/feedbacks/:id", adminFeedbackHandler.Delete)
 	}
+
+	// Survey template download (outside surveys group to avoid :id conflict)
+	admin.GET("/survey-import/template", adminSurveyImportHandler.DownloadTemplate)
+
+	// Survey templates
+	admin.GET("/survey-templates", adminSurveyTemplateHandler.ListTemplates)
+	admin.GET("/survey-templates/:template_id", adminSurveyTemplateHandler.GetTemplate)
+	admin.POST("/survey-templates/:template_id/apply", adminSurveyTemplateHandler.ApplyTemplate)
 
 	// Access routes (public + authenticated)
 	access := api.Group("/access")
@@ -189,6 +238,16 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		user.PUT("/password", userHandler.ChangePassword)
 		user.GET("/logs", userHandler.MyLogs)
 		user.GET("/access-codes", userHandler.MyAccessCodes)
+
+		// Survey user routes
+		user.GET("/surveys", surveyHandler.ListAvailable)
+		user.GET("/surveys/:id", surveyHandler.GetDetail)
+		user.POST("/surveys/submit", surveyHandler.Submit)
+		user.GET("/surveys/my-responses", surveyHandler.MyResponses)
+
+		// Feedback user routes
+		user.POST("/feedbacks", feedbackHandler.Create)
+		user.GET("/feedbacks", feedbackHandler.MyFeedbacks)
 	}
 
 	// ---------- SPA fallback ----------
@@ -213,14 +272,27 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 
 // serveStaticFiles returns middleware that serves static frontend assets.
 // It sets long-lived Cache-Control headers for hashed assets in /assets/.
+// Directories (including root /) are skipped so the SPA fallback serves index.html.
 func serveStaticFiles(root string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		path := c.Request.URL.Path
 
-		// Only serve existing files from the static directory
+		// Skip API and file routes entirely
+		if strings.HasPrefix(path, "/api/") {
+			c.Next()
+			return
+		}
+
 		filePath := filepath.Join(root, filepath.Clean(path))
-		if _, err := os.Stat(filePath); err != nil {
-			c.Next() // let NoRoute / SPA fallback handle it
+		info, err := os.Stat(filePath)
+		if err != nil {
+			c.Next() // file doesn't exist, let SPA fallback handle it
+			return
+		}
+
+		// If it's a directory (e.g. /), skip — let SPA fallback serve index.html
+		if info.IsDir() {
+			c.Next()
 			return
 		}
 

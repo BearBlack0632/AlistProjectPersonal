@@ -67,12 +67,12 @@
           <el-divider content-position="left">{{ $t('admin.folders.accessCodeSection') }}</el-divider>
           <el-form-item :label="$t('admin.folders.autoGenCode')">
             <el-switch v-model="form.auto_gen_code" />
-            <span style="margin-left:8px;color:var(--text-color-secondary, #b0b0b0);font-size:12px">{{ $t('admin.folders.autoGenCodeHint') }}</span>
+            <span style="margin-left:8px;color:var(--text-color-secondary, #cccccc);font-size:12px">{{ $t('admin.folders.autoGenCodeHint') }}</span>
           </el-form-item>
           <template v-if="form.auto_gen_code">
             <el-form-item :label="$t('admin.codes.maxUses')">
               <el-input-number v-model="form.code_max_uses" :min="0" />
-              <span style="margin-left:8px;color:var(--text-color-secondary, #b0b0b0)">{{ $t('admin.codes.zeroUnlimited') }}</span>
+              <span style="margin-left:8px;color:var(--text-color-secondary, #cccccc)">{{ $t('admin.codes.zeroUnlimited') }}</span>
             </el-form-item>
             <el-form-item :label="$t('admin.codes.expiresAt')">
               <el-date-picker v-model="form.code_expires_at" type="datetime" />

@@ -150,7 +150,7 @@ async function handleLogin() {
 
 .subtitle {
   text-align: center;
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   margin-bottom: 32px;
 }
 
@@ -171,7 +171,7 @@ async function handleLogin() {
 .footer {
   text-align: center;
   margin-top: 16px;
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
 }
 
 .footer a {
@@ -181,16 +181,6 @@ async function handleLogin() {
 
 .footer a:hover {
   text-decoration: underline;
-}
-</style>
-
-<style>
-body.theme-light-cyan .login-card {
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
-}
-
-body.theme-light-cyan .login-btn:hover {
-  box-shadow: 0 0 20px rgba(0, 172, 193, 0.4), 0 0 40px rgba(0, 172, 193, 0.2) !important;
 }
 </style>
 

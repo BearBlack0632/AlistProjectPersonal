@@ -30,7 +30,7 @@ func main() {
 
 	go checkAlistConnection(cfg)
 
-	authService := service.NewAuthService(cfg.JWTSecret, cfg.JWTExpiryHours)
+	authService := service.NewAuthService(cfg.JWTSecret, cfg.JWTExpiryHours, cfg.PasswordEncryptKey)
 	alistClient := service.NewAlistClient(cfg.AlistURL, cfg.AlistToken)
 
 	// Auto-login to Alist if credentials are provided and no token is set
@@ -47,6 +47,16 @@ func main() {
 	}
 
 	tunnelManager := service.NewTunnelManager()
+
+	// Auto-start tunnel if previously enabled
+	if s, err := database.Store.Settings.GetByKey("tunnel_auto_start"); err == nil && s.Value == "true" {
+		log.Println("Auto-starting tunnel (tunnel_auto_start=true)...")
+		if err := tunnelManager.Start(cfg.TunnelTargetPort); err != nil {
+			log.Printf("WARNING: Tunnel auto-start failed: %v", err)
+		} else {
+			log.Println("Tunnel auto-start initiated successfully")
+		}
+	}
 
 	r := router.Setup(cfg, authService, alistClient, accountLockout, ipBlockList, tunnelManager)
 

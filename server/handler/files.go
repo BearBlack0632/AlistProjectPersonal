@@ -70,11 +70,26 @@ func (h *FilesHandler) List(c *gin.Context) {
 
 	log.Printf("[DEBUG] ListFiles: folder_id=%d, raw_alist_path=%q, resolved_path=%q", folderID, folder.AlistPath, alistPath)
 
-	files, err := h.alistClient.ListFiles(alistPath, page, pageSize)
+	// Use ETag-aware listing for HTTP caching
+	files, etag, err := h.alistClient.ListFilesETag(alistPath, page, pageSize)
 	if err != nil {
 		log.Printf("[ERROR] ListFiles failed: folder_id=%d, path=%q, err=%v", folderID, alistPath, err)
 		middleware.RespondError(c, http.StatusInternalServerError, fmt.Sprintf("failed to list files: %v", err))
 		return
+	}
+
+	// Set HTTP caching headers: allow browser to cache for 60s, use ETag for revalidation
+	if etag != "" {
+		c.Header("ETag", `"`+etag+`"`)
+	}
+	c.Header("Cache-Control", "public, max-age=60, stale-while-revalidate=30")
+
+	// Support conditional requests: return 304 if client has fresh copy
+	if match := c.GetHeader("If-None-Match"); match != "" && etag != "" {
+		if match == `"`+etag+`"` {
+			c.Status(http.StatusNotModified)
+			return
+		}
 	}
 
 	middleware.RespondSuccess(c, files)
@@ -141,6 +156,9 @@ func (h *FilesHandler) Download(c *gin.Context) {
 		return
 	}
 
+	// Cache download URL response (sign tokens valid ~5min)
+	c.Header("Cache-Control", "private, max-age=300")
+
 	middleware.RespondSuccess(c, gin.H{"url": url})
 }
 
@@ -172,6 +190,9 @@ func (h *FilesHandler) Preview(c *gin.Context) {
 		middleware.RespondError(c, http.StatusInternalServerError, fmt.Sprintf("failed to get preview URL: %v", err))
 		return
 	}
+
+	// Cache preview URL response (sign tokens valid ~5min)
+	c.Header("Cache-Control", "private, max-age=300")
 
 	middleware.RespondSuccess(c, gin.H{"url": url})
 }
@@ -210,29 +231,95 @@ func (h *FilesHandler) Proxy(c *gin.Context) {
 	}
 	defer resp.Body.Close()
 
-	// Forward relevant headers from Alist response
-	for _, key := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag"} {
-		if v := resp.Header.Get(key); v != "" {
-			c.Header(key, v)
+	// Determine Content-Type: prefer Alist's, fallback to extension-based detection
+	contentType := resp.Header.Get("Content-Type")
+	if contentType == "" || contentType == "application/octet-stream" {
+		ext := filepath.Ext(path)
+		if ext != "" {
+			if mt := mime.TypeByExtension(ext); mt != "" {
+				contentType = mt
+			}
 		}
 	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	c.Header("Content-Type", contentType)
 
 	// Set Content-Disposition for download requests
 	if c.Query("download") == "1" {
 		fileName := filepath.Base(path)
 		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fileName))
-	} else if ct := resp.Header.Get("Content-Type"); ct == "" || ct == "application/octet-stream" {
-		// Try to guess content type for preview (e.g. video/mp4)
-		ext := filepath.Ext(path)
-		if ext != "" {
-			if mimeType := mime.TypeByExtension(ext); mimeType != "" {
-				c.Header("Content-Type", mimeType)
-			}
-		}
 	}
 
-	c.Status(resp.StatusCode)
-	io.Copy(c.Writer, resp.Body)
+	// Forward Range-related headers for video/audio seeking
+	if resp.StatusCode == http.StatusPartialContent {
+		if cr := resp.Header.Get("Content-Range"); cr != "" {
+			c.Header("Content-Range", cr)
+		}
+		c.Status(http.StatusPartialContent)
+	} else {
+		c.Status(http.StatusOK)
+	}
+
+	// Always advertise Range support for non-download streaming
+	if c.Query("download") != "1" {
+		c.Header("Accept-Ranges", "bytes")
+	}
+
+	// Forward cache-friendly headers
+	if v := resp.Header.Get("Last-Modified"); v != "" {
+		c.Header("Last-Modified", v)
+	}
+	if v := resp.Header.Get("ETag"); v != "" {
+		c.Header("ETag", v)
+	}
+
+	// For non-download streaming (images, video), add browser cache headers
+	// so the browser doesn't re-fetch on every page visit
+	if c.Query("download") != "1" {
+		// Cache proxied content for 1 hour (images/video/audio)
+		c.Header("Cache-Control", "public, max-age=3600")
+	}
+
+	// Forward Content-Length when available for non-streaming responses
+	// This helps the browser show download progress
+	if cl := resp.Header.Get("Content-Length"); cl != "" && c.Query("download") == "1" {
+		c.Header("Content-Length", cl)
+	}
+
+	// NOTE: We intentionally do NOT forward Content-Length or Content-Encoding
+	// from the upstream response. Since we are streaming through the Gateway
+	// (possibly through Cloudflare Tunnel), the upstream Content-Length may not
+	// match what we actually deliver. Go's http.ResponseWriter will use
+	// chunked Transfer-Encoding automatically.
+
+	// Use a 128KB buffer for efficient streaming (was 32KB)
+	// Flush every 64KB to balance latency vs throughput
+	const bufSize = 128 * 1024
+	const flushThreshold = 64 * 1024
+	buf := make([]byte, bufSize)
+	written := 0
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			c.Writer.Write(buf[:n])
+			written += n
+			if written >= flushThreshold {
+				c.Writer.Flush()
+				written = 0
+			}
+		}
+		if readErr != nil {
+			if written > 0 {
+				c.Writer.Flush()
+			}
+			if readErr != io.EOF {
+				log.Printf("[ERROR] Proxy stream read error: %v", readErr)
+			}
+			break
+		}
+	}
 }
 
 // checkAccess verifies the user has access to the folder

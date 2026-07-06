@@ -32,7 +32,7 @@
         </el-table-column>
         <el-table-column :label="$t('admin.users.folderAccess')" width="140">
           <template #default="{ row }">
-            <el-button type="primary" link size="small" @click="openFolderAccess(row)">
+            <el-button type="primary" link size="small" @click="openFolderAccess(row as User)">
               {{ folderAccessCounts[row.id] !== undefined ? folderAccessCounts[row.id] : '-' }} {{ $t('admin.users.folderAccess') }}
             </el-button>
           </template>
@@ -40,9 +40,10 @@
         <el-table-column :label="$t('admin.users.created')" width="180">
           <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column :label="$t('admin.users.actions')" width="200">
+        <el-table-column :label="$t('admin.users.actions')" width="250">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="showEditDialog(row as User)">{{ $t('common.edit') }}</el-button>
+            <el-button type="warning" link size="small" @click="showResetPasswordDialog(row as User)">{{ $t('admin.users.resetPassword') }}</el-button>
             <el-popconfirm :title="$t('popconfirm.deleteUser')" @confirm="deleteUser(row.id)">
               <template #reference>
                 <el-button type="danger" link size="small">{{ $t('common.delete') }}</el-button>
@@ -64,7 +65,18 @@
           <el-input v-model="form.username" />
         </el-form-item>
         <el-form-item :label="$t('admin.users.password')" :required="!isEdit">
-          <el-input v-model="form.password" type="password" :placeholder="isEdit ? $t('admin.users.keepCurrent') : ''" />
+          <template v-if="isEdit">
+            <div class="password-display">
+              <span v-if="!revealedPassword" class="password-mask">••••••••</span>
+              <span v-else class="password-plain">{{ revealedPassword }}</span>
+              <el-button v-if="!revealedPassword" type="primary" link size="small" @click="viewPassword" :loading="viewPwLoading">{{ $t('admin.users.viewPassword') }}</el-button>
+              <el-button v-else type="primary" link size="small" @click="revealedPassword = ''">{{ $t('admin.users.hidePassword') }}</el-button>
+              <el-button type="primary" link size="small" @click="openResetFromEdit">{{ $t('admin.users.resetPassword') }}</el-button>
+            </div>
+          </template>
+          <template v-else>
+            <el-input v-model="form.password" type="password" show-password />
+          </template>
         </el-form-item>
         <el-form-item :label="$t('admin.users.email')">
           <el-input v-model="form.email" />
@@ -85,6 +97,22 @@
       <template #footer>
         <el-button @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
         <el-button type="primary" @click="submitForm" :loading="submitting">{{ isEdit ? $t('common.update') : $t('common.create') }}</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- Reset Password Dialog -->
+    <el-dialog v-model="resetPwDialogVisible" :title="$t('admin.users.resetPassword')" width="450px">
+      <el-form :model="resetPwForm" label-width="100px">
+        <el-form-item :label="$t('admin.users.username')">
+          <el-input :model-value="resetPwForm.username" disabled />
+        </el-form-item>
+        <el-form-item :label="$t('admin.users.newPassword')">
+          <el-input v-model="resetPwForm.newPassword" type="password" show-password :placeholder="$t('admin.users.newPasswordPlaceholder')" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resetPwDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitResetPassword" :loading="resetPwSubmitting">{{ $t('admin.users.resetPassword') }}</el-button>
       </template>
     </el-dialog>
 
@@ -137,6 +165,10 @@ const isEdit = ref(false)
 const editId = ref(0)
 const submitting = ref(false)
 
+// View password state
+const revealedPassword = ref('')
+const viewPwLoading = ref(false)
+
 // Folder access state
 const folderDialogVisible = ref(false)
 const folderLoading = ref(false)
@@ -146,6 +178,11 @@ const currentUserId = ref(0)
 const currentUserName = ref('')
 
 const form = reactive({ username: '', password: '', email: '', role: 'user', status: 'active' })
+
+// Reset password state
+const resetPwDialogVisible = ref(false)
+const resetPwSubmitting = ref(false)
+const resetPwForm = reactive({ userId: 0, username: '', newPassword: '' })
 
 async function loadUsers() {
   loading.value = true
@@ -243,7 +280,53 @@ function showEditDialog(user: User) {
   form.email = user.email
   form.role = user.role
   form.status = user.status
+  revealedPassword.value = ''
   dialogVisible.value = true
+}
+
+function showResetPasswordDialog(user: User) {
+  resetPwForm.userId = user.id
+  resetPwForm.username = user.username
+  resetPwForm.newPassword = ''
+  resetPwDialogVisible.value = true
+}
+
+function openResetFromEdit() {
+  dialogVisible.value = false
+  showResetPasswordDialog({ id: editId.value, username: form.username } as User)
+}
+
+async function viewPassword() {
+  viewPwLoading.value = true
+  try {
+    const res = await adminApi.getUserPassword(editId.value)
+    if (res.code === 0 && res.data?.password) {
+      revealedPassword.value = res.data.password
+    } else {
+      ElMessage.warning(res.msg || t('common.operationFailed'))
+    }
+  } catch {
+    ElMessage.error(t('common.operationFailed'))
+  } finally {
+    viewPwLoading.value = false
+  }
+}
+
+async function submitResetPassword() {
+  if (!resetPwForm.newPassword || resetPwForm.newPassword.length < 6) {
+    ElMessage.warning(t('auth.passwordLength'))
+    return
+  }
+  resetPwSubmitting.value = true
+  try {
+    await adminApi.updateUser(resetPwForm.userId, { password: resetPwForm.newPassword })
+    ElMessage.success(t('admin.users.passwordResetSuccess'))
+    resetPwDialogVisible.value = false
+  } catch {
+    ElMessage.error(t('common.operationFailed'))
+  } finally {
+    resetPwSubmitting.value = false
+  }
 }
 
 async function submitForm() {
@@ -288,5 +371,8 @@ onMounted(loadUsers)
 .card-header { display: flex; align-items: center; justify-content: space-between; }
 .toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
 .pagination { margin-top: 16px; display: flex; justify-content: center; }
-.folder-dialog-desc { color: var(--text-color-secondary, #909399); margin: 0 0 16px; font-size: 13px; }
+.folder-dialog-desc { color: var(--text-color-secondary, #cccccc); margin: 0 0 16px; font-size: 13px; }
+.password-display { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.password-mask { font-family: monospace; font-size: 16px; letter-spacing: 2px; color: var(--text-color-secondary, #cccccc); }
+.password-plain { font-family: monospace; font-size: 14px; color: var(--text-color, #ffffff); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15)); padding: 2px 8px; border-radius: 4px; }
 </style>

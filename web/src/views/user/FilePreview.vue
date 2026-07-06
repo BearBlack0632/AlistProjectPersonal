@@ -11,12 +11,15 @@
 
       <div v-loading="loading" class="preview-content">
         <template v-if="previewUrl">
-          <img v-if="isImage" :src="previewUrl" class="preview-image" />
-          <video v-else-if="isVideo" :src="previewUrl" controls class="preview-video" />
-          <audio v-else-if="isAudio" :src="previewUrl" controls class="preview-audio" />
-          <iframe v-else-if="isPdf" :src="previewUrl" class="preview-pdf" />
+          <img v-if="isImage" :src="previewUrl" class="preview-image"
+               @load="onMediaLoad" @error="onMediaError" />
+          <video v-else-if="isVideo" :src="previewUrl" controls preload="metadata" class="preview-video"
+                 @loadedmetadata="onMediaLoad" @error="onMediaError" />
+          <audio v-else-if="isAudio" :src="previewUrl" controls preload="metadata" class="preview-audio"
+                 @loadedmetadata="onMediaLoad" @error="onMediaError" />
+          <iframe v-else-if="isPdf" :src="previewUrl" class="preview-pdf" @load="onMediaLoad" />
           <div v-else class="no-preview">
-            <el-icon :size="64" color="var(--text-color-secondary, #b0b0b0)"><Document /></el-icon>
+            <el-icon :size="64" color="var(--text-color-secondary, #cccccc)"><Document /></el-icon>
             <p>{{ $t('files.previewNotAvailable') }}</p>
             <el-button type="primary" @click="download">{{ $t('files.downloadFile') }}</el-button>
           </div>
@@ -40,6 +43,19 @@ const router = useRouter()
 const { t } = useI18n()
 const loading = ref(false)
 const previewUrl = ref('')
+const mediaLoaded = ref(false)
+const mediaError = ref(false)
+
+function onMediaLoad() {
+  mediaLoaded.value = true
+  loading.value = false
+}
+
+function onMediaError() {
+  mediaError.value = true
+  loading.value = false
+  ElMessage.error(t('files.loadPreviewFailed'))
+}
 
 const fileName = computed(() => {
   const path = route.query.path as string
@@ -86,7 +102,14 @@ async function download() {
 
 function goBack() {
   const folderId = route.query.folder_id
-  if (folderId) {
+  const path = route.query.path as string
+  if (folderId && path) {
+    // Navigate back to the parent directory of the current file
+    const segments = path.split('/').filter(Boolean)
+    segments.pop() // remove the file name
+    const parentPath = '/' + segments.join('/')
+    router.push({ path: '/files', query: { folder_id: folderId, path: parentPath } })
+  } else if (folderId) {
     router.push({ path: '/files', query: { folder_id: folderId } })
   } else {
     router.back()
@@ -143,7 +166,7 @@ onMounted(loadPreview)
 
 .no-preview {
   text-align: center;
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
 }
 
 .no-preview p {

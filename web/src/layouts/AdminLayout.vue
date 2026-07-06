@@ -12,37 +12,72 @@
         router
         class="sidebar-menu"
       >
-        <el-menu-item index="/admin/dashboard">
-          <el-icon><DataBoard /></el-icon>
-          <span>{{ $t('nav.dashboard') }}</span>
+        <!-- 文件管理 -->
+        <el-sub-menu index="group-files">
+          <template #title>
+            <el-icon><FolderOpened /></el-icon>
+            <span>{{ $t('nav.groupFiles') }}</span>
+          </template>
+          <el-menu-item index="/admin/dashboard">
+            <el-icon><DataBoard /></el-icon>
+            <span>{{ $t('nav.dashboard') }}</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/folders">
+            <el-icon><Folder /></el-icon>
+            <span>{{ $t('nav.folders') }}</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/codes">
+            <el-icon><Key /></el-icon>
+            <span>{{ $t('nav.codes') }}</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <!-- 用户中心 -->
+        <el-sub-menu index="group-users">
+          <template #title>
+            <el-icon><UserFilled /></el-icon>
+            <span>{{ $t('nav.groupUsers') }}</span>
+          </template>
+          <el-menu-item index="/admin/users">
+            <el-icon><User /></el-icon>
+            <span>{{ $t('nav.users') }}</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/logs">
+            <el-icon><Document /></el-icon>
+            <span>{{ $t('nav.logs') }}</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <!-- 系统运维 -->
+        <el-sub-menu index="group-system">
+          <template #title>
+            <el-icon><Setting /></el-icon>
+            <span>{{ $t('nav.groupSystem') }}</span>
+          </template>
+          <el-menu-item index="/admin/storages">
+            <el-icon><Box /></el-icon>
+            <span>{{ $t('nav.storages') }}</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/monitor">
+            <el-icon><DataLine /></el-icon>
+            <span>{{ $t('nav.monitor') }}</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/settings">
+            <el-icon><Tools /></el-icon>
+            <span>{{ $t('nav.settings') }}</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <!-- 问卷调查 (顶级菜单) -->
+        <el-menu-item index="/admin/surveys">
+          <el-icon><List /></el-icon>
+          <span>{{ $t('nav.surveys') }}</span>
         </el-menu-item>
-        <el-menu-item index="/admin/users">
-          <el-icon><User /></el-icon>
-          <span>{{ $t('nav.users') }}</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/folders">
-          <el-icon><Folder /></el-icon>
-          <span>{{ $t('nav.folders') }}</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/codes">
-          <el-icon><Key /></el-icon>
-          <span>{{ $t('nav.codes') }}</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/storages">
-          <el-icon><Box /></el-icon>
-          <span>{{ $t('nav.storages') }}</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/monitor">
-          <el-icon><DataLine /></el-icon>
-          <span>{{ $t('nav.monitor') }}</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/logs">
-          <el-icon><Document /></el-icon>
-          <span>{{ $t('nav.logs') }}</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/settings">
-          <el-icon><Setting /></el-icon>
-          <span>{{ $t('nav.settings') }}</span>
+
+        <!-- 反馈管理 (顶级菜单) -->
+        <el-menu-item index="/admin/feedbacks">
+          <el-icon><ChatDotRound /></el-icon>
+          <span>{{ $t('nav.feedbacks') }}</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -64,12 +99,6 @@
             <el-icon><Back /></el-icon>
             {{ $t('nav.backToFront') }}
           </el-button>
-          <el-tooltip :content="isDarkTheme ? $t('nav.switchToLight') : $t('nav.switchToDark')" placement="bottom">
-            <el-icon class="theme-toggle" @click="toggleTheme" :size="18">
-              <Moon v-if="isDarkTheme" />
-              <Sunny v-else />
-            </el-icon>
-          </el-tooltip>
           <el-switch v-model="isZh" active-text="中" inactive-text="EN" @change="switchLang" style="margin:0 16px" />
           <el-dropdown @command="handleCommand">
             <span class="user-info">
@@ -100,7 +129,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import {
   DataBoard, User, Folder, Key, Box, Document, Setting,
-  Fold, Expand, UserFilled, DataLine, Back, Moon, Sunny
+  Fold, Expand, UserFilled, DataLine, Back,
+  FolderOpened, List, Tools, ChatDotRound
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -109,7 +139,6 @@ const authStore = useAuthStore()
 const { locale, t } = useI18n()
 const isCollapsed = ref(false)
 const isZh = ref(locale.value === 'zh')
-const isDarkTheme = ref(!document.body.classList.contains('theme-light-cyan'))
 
 const activeMenu = computed(() => route.path)
 const currentPageName = computed(() => {
@@ -122,6 +151,8 @@ const currentPageName = computed(() => {
     '/admin/monitor': t('nav.monitor'),
     '/admin/logs': t('nav.logs'),
     '/admin/settings': t('nav.settings'),
+    '/admin/surveys': t('nav.surveys'),
+    '/admin/feedbacks': t('nav.feedbacks'),
     '/admin/profile': t('nav.profile'),
   }
   return names[route.path] || ''
@@ -135,17 +166,6 @@ function switchLang(val: string | number | boolean) {
   const lang = val ? 'zh' : 'en'
   locale.value = lang
   localStorage.setItem('locale', lang)
-}
-
-function toggleTheme() {
-  if (isDarkTheme.value) {
-    document.body.classList.add('theme-light-cyan')
-    localStorage.setItem('theme', 'light-cyan')
-  } else {
-    document.body.classList.remove('theme-light-cyan')
-    localStorage.setItem('theme', 'dark')
-  }
-  isDarkTheme.value = !isDarkTheme.value
 }
 
 function handleCommand(command: string) {
@@ -167,14 +187,14 @@ function handleCommand(command: string) {
 }
 
 .sidebar {
-  background: var(--bg-color-sidebar, rgba(0, 0, 0, 0.2));
+  background: var(--bg-color-sidebar, rgba(10, 10, 10, 0.8));
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
-  border-right: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+  border-right: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
   transition: width 0.3s ease;
   overflow: hidden;
   position: relative;
-  box-shadow: inset -1px 0 0 var(--glass-highlight, rgba(255, 255, 255, 0.06));
+  box-shadow: inset -1px 0 0 var(--glass-highlight, rgba(255, 255, 255, 0.08));
 }
 
 .sidebar::after {
@@ -194,7 +214,7 @@ function handleCommand(command: string) {
   align-items: center;
   justify-content: center;
   position: relative;
-  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
 }
 
 .logo-glow {
@@ -208,11 +228,11 @@ function handleCommand(command: string) {
 }
 
 .logo-text {
-  color: var(--text-color, #fff);
+  color: var(--text-color, #ffffff);
   font-size: 20px;
   font-weight: 900;
   letter-spacing: 2px;
-  background: linear-gradient(135deg, var(--text-color, #fff) 0%, var(--color-primary, #e63946) 50%, var(--text-color, #fff) 100%);
+  background: linear-gradient(135deg, var(--text-color, #ffffff) 0%, var(--color-primary, #e63946) 50%, var(--text-color, #ffffff) 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -226,19 +246,35 @@ function handleCommand(command: string) {
 }
 
 :deep(.el-menu-item) {
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   transition: all 0.3s ease;
   margin: 4px 8px;
   border-radius: 8px;
 }
 
+:deep(.el-sub-menu__title) {
+  color: var(--text-color-secondary, #cccccc) !important;
+  transition: all 0.3s ease;
+  margin: 4px 8px;
+  border-radius: 8px;
+}
+
+:deep(.el-sub-menu__title:hover) {
+  color: var(--text-color, #ffffff) !important;
+  background: rgba(230, 57, 70, 0.08) !important;
+}
+
+:deep(.el-sub-menu .el-menu) {
+  background: transparent !important;
+}
+
 :deep(.el-menu-item:hover) {
-  color: var(--text-color, #fff) !important;
+  color: var(--text-color, #ffffff) !important;
   background: rgba(230, 57, 70, 0.12) !important;
 }
 
 :deep(.el-menu-item.is-active) {
-  color: var(--text-color, #fff) !important;
+  color: var(--text-color, #ffffff) !important;
   background: rgba(230, 57, 70, 0.2) !important;
   box-shadow: inset 0 0 20px rgba(230, 57, 70, 0.1), 0 0 10px rgba(230, 57, 70, 0.15);
   position: relative;
@@ -261,12 +297,12 @@ function handleCommand(command: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
-  background: var(--bg-color-header, rgba(0, 0, 0, 0.2));
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
+  background: var(--bg-color-header, rgba(10, 10, 10, 0.7));
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
   height: var(--header-height, 60px);
-  box-shadow: inset 0 -1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 -1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.08));
 }
 
 .header-left {
@@ -278,7 +314,7 @@ function handleCommand(command: string) {
 .collapse-btn {
   font-size: 20px;
   cursor: pointer;
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   transition: color 0.3s;
 }
 
@@ -296,7 +332,7 @@ function handleCommand(command: string) {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
   transition: color 0.3s;
 }
 
@@ -304,24 +340,15 @@ function handleCommand(command: string) {
   color: var(--color-primary, #e63946);
 }
 
-.theme-toggle {
-  cursor: pointer;
-  color: var(--text-color-secondary, #b0b0b0);
-  transition: color 0.3s;
-}
-
-.theme-toggle:hover {
-  color: var(--color-primary, #e63946);
-}
-
 .main-content {
-  background: transparent;
+  background: transparent !important;
   position: relative;
   z-index: 1;
+  color: var(--text-color, #ffffff);
 }
 
 :deep(.el-breadcrumb__inner) {
-  color: var(--text-color-secondary, #b0b0b0) !important;
+  color: var(--text-color-secondary, #cccccc) !important;
 }
 
 :deep(.el-breadcrumb__item:last-child .el-breadcrumb__inner) {
@@ -329,38 +356,3 @@ function handleCommand(command: string) {
 }
 </style>
 
-<style>
-/* theme-light-cyan overrides for AdminLayout (non-scoped) */
-body.theme-light-cyan .admin-layout .logo-text {
-  background: linear-gradient(135deg, #1a1a2e 0%, #00acc1 50%, #1a1a2e 100%) !important;
-  background-size: 200% auto !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  animation: shimmer 4s linear infinite;
-}
-
-body.theme-light-cyan .admin-layout .el-menu-item:hover {
-  color: var(--color-primary, #00acc1) !important;
-  background: rgba(0, 172, 193, 0.1) !important;
-}
-
-body.theme-light-cyan .admin-layout .el-menu-item.is-active {
-  color: var(--color-primary, #00acc1) !important;
-  background: rgba(0, 172, 193, 0.15) !important;
-  box-shadow: inset 0 0 20px rgba(0, 172, 193, 0.08), 0 0 10px rgba(0, 172, 193, 0.1);
-}
-
-body.theme-light-cyan .admin-layout .el-menu-item.is-active::before {
-  background: var(--color-primary, #00acc1);
-  box-shadow: 0 0 8px var(--color-primary, #00acc1);
-}
-
-body.theme-light-cyan .admin-layout .sidebar::after {
-  background: linear-gradient(180deg, transparent, var(--color-primary, #00acc1), transparent);
-}
-
-body.theme-light-cyan .admin-layout .logo-glow {
-  background: linear-gradient(90deg, transparent, var(--color-primary, #00acc1), transparent);
-}
-</style>

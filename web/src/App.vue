@@ -168,7 +168,25 @@ html, body, #app {
   font-family: 'SimHei', '黑体', 'Microsoft YaHei', '微软雅黑', sans-serif;
   font-weight: bold;
   background: var(--bg-page, #000000);
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
+}
+
+/* Element Plus global dark theme overrides */
+:root {
+  --el-text-color-primary: #ffffff;
+  --el-text-color-regular: #cccccc;
+  --el-text-color-secondary: #999999;
+  --el-text-color-placeholder: #888888;
+  --el-text-color-disabled: #666666;
+  --el-bg-color: #121212;
+  --el-bg-color-overlay: #1a1a1a;
+  --el-border-color: rgba(255, 255, 255, 0.15);
+  --el-border-color-light: rgba(255, 255, 255, 0.1);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.08);
+  --el-fill-color: rgba(255, 255, 255, 0.08);
+  --el-fill-color-light: rgba(255, 255, 255, 0.06);
+  --el-fill-color-lighter: rgba(255, 255, 255, 0.04);
+  --el-mask-color: rgba(0, 0, 0, 0.6);
 }
 
 .app-wrapper {
@@ -251,15 +269,15 @@ html, body, #app {
   background: rgba(230, 57, 70, 0.6);
 }
 
-/* Element Plus overrides — Glass morphism 20% opacity */
+/* Element Plus overrides — Glass morphism with enhanced readability */
 .el-card {
-  background: var(--bg-color-card, rgba(0, 0, 0, 0.2)) !important;
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12)) !important;
+  background: var(--bg-color-card, rgba(18, 18, 18, 0.75)) !important;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15)) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
-  color: var(--text-color, #f5f5f5) !important;
+  color: var(--text-color, #ffffff) !important;
   border-radius: var(--radius-md, 12px) !important;
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.06)) !important;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.08)) !important;
 }
 
 .el-card__header {
@@ -269,7 +287,7 @@ html, body, #app {
 }
 
 .el-input__wrapper {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid var(--glass-border) !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: blur(8px);
@@ -277,24 +295,28 @@ html, body, #app {
 }
 
 .el-input__inner {
-  color: var(--text-color, #f5f5f5) !important;
+  color: var(--text-color, #ffffff) !important;
+}
+
+.el-input__inner::placeholder {
+  color: var(--text-color-placeholder, #888888) !important;
 }
 
 .el-table {
   --el-table-bg-color: transparent !important;
   --el-table-tr-bg-color: transparent !important;
-  --el-table-header-bg-color: var(--glass-bg, rgba(255, 255, 255, 0.05)) !important;
-  --el-table-row-hover-bg-color: rgba(230, 57, 70, 0.1) !important;
-  --el-table-border-color: var(--border-color-light, rgba(255, 255, 255, 0.08)) !important;
-  --el-table-text-color: var(--text-color, #f5f5f5) !important;
-  --el-table-header-text-color: var(--text-color-secondary, #b0b0b0) !important;
+  --el-table-header-bg-color: rgba(255, 255, 255, 0.08) !important;
+  --el-table-row-hover-bg-color: rgba(230, 57, 70, 0.12) !important;
+  --el-table-border-color: var(--border-color-light, rgba(255, 255, 255, 0.12)) !important;
+  --el-table-text-color: var(--text-color, #ffffff) !important;
+  --el-table-header-text-color: var(--text-color-secondary, #cccccc) !important;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
 /* Fix striped row text visibility in dark theme */
 .el-table .el-table__row--striped td.el-table__cell {
-  background: rgba(255, 255, 255, 0.03) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
 }
 
 .el-table .el-table__row--striped.el-table__row:hover td.el-table__cell {
@@ -303,59 +325,74 @@ html, body, #app {
 
 .el-pagination {
   --el-pagination-bg-color: transparent !important;
-  --el-pagination-text-color: var(--text-color, #f5f5f5) !important;
-  --el-pagination-button-bg-color: rgba(255, 255, 255, 0.05) !important;
+  --el-pagination-text-color: var(--text-color, #ffffff) !important;
+  --el-pagination-button-bg-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .el-dialog {
-  background: var(--bg-color-overlay, rgba(0, 0, 0, 0.2)) !important;
+  background: var(--bg-color-overlay, rgba(15, 15, 15, 0.85)) !important;
   border: 1px solid var(--glass-border) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.06)) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.08)) !important;
+  color: var(--text-color, #ffffff) !important;
+}
+
+.el-dialog__title {
+  color: var(--text-color, #ffffff) !important;
+}
+
+.el-dialog__headerbtn .el-dialog__close {
+  color: var(--text-color-secondary, #cccccc) !important;
 }
 
 .el-message-box {
-  background: var(--bg-color-overlay, rgba(0, 0, 0, 0.2)) !important;
+  background: var(--bg-color-overlay, rgba(15, 15, 15, 0.85)) !important;
   border: 1px solid var(--glass-border) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
+  color: var(--text-color, #ffffff) !important;
 }
 
 .el-select-dropdown {
-  background: var(--bg-color-overlay) !important;
+  background: var(--bg-color-overlay, rgba(15, 15, 15, 0.85)) !important;
   border: 1px solid var(--glass-border) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
+}
+
+.el-select-dropdown__item {
+  color: var(--text-color, #ffffff) !important;
+}
+
+.el-select-dropdown__item.hover,
+.el-select-dropdown__item:hover {
+  background: rgba(230, 57, 70, 0.12) !important;
 }
 
 .el-dropdown-menu {
-  background: var(--bg-color-overlay) !important;
+  background: var(--bg-color-overlay, rgba(15, 15, 15, 0.85)) !important;
   border: 1px solid var(--glass-border) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15), inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.06)) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.08)) !important;
 }
 
 .el-dropdown-menu__item {
-  color: var(--text-color, #f5f5f5) !important;
+  color: var(--text-color, #ffffff) !important;
 }
 
 .el-dropdown-menu__item:hover {
   background: rgba(230, 57, 70, 0.15) !important;
 }
 
-body.theme-light-cyan .el-dropdown-menu__item:hover {
-  background: rgba(0, 172, 193, 0.12) !important;
-}
-
 /* Popover / Tooltip glass */
 .el-popover {
-  background: var(--bg-color-overlay) !important;
+  background: var(--bg-color-overlay, rgba(15, 15, 15, 0.85)) !important;
   border: 1px solid var(--glass-border) !important;
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
-  color: var(--text-color, #f5f5f5) !important;
+  color: var(--text-color, #ffffff) !important;
 }
 
 .el-popover.el-popper[x-placement^='bottom'] .popper__arrow::after,
@@ -366,16 +403,10 @@ body.theme-light-cyan .el-dropdown-menu__item:hover {
 
 /* Tag glass */
 .el-tag {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
   backdrop-filter: blur(8px);
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-tag {
-  background: rgba(0, 0, 0, 0.05) !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  color: var(--text-color) !important;
+  color: var(--text-color, #ffffff) !important;
 }
 
 body.light-bg .el-tag {
@@ -385,26 +416,14 @@ body.light-bg .el-tag {
 
 /* Button glass effect */
 .el-button--default {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid var(--glass-border) !important;
   backdrop-filter: blur(8px);
-  color: var(--text-color, #f5f5f5) !important;
+  color: var(--text-color, #ffffff) !important;
 }
 
 .el-button--default:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border-color: var(--color-primary) !important;
-  color: var(--color-primary) !important;
-}
-
-body.theme-light-cyan .el-button--default {
-  background: rgba(0, 0, 0, 0.04) !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-button--default:hover {
-  background: rgba(0, 0, 0, 0.08) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   border-color: var(--color-primary) !important;
   color: var(--color-primary) !important;
 }
@@ -419,96 +438,6 @@ body.light-bg .el-button--default:hover {
   background: rgba(0, 0, 0, 0.08) !important;
   border-color: var(--color-primary) !important;
   color: var(--color-primary) !important;
-}
-
-/* ===== theme-light-cyan component overrides ===== */
-body.theme-light-cyan .el-card {
-  color: var(--text-color) !important;
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
-}
-
-body.theme-light-cyan .el-input__inner {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-input__wrapper {
-  background: rgba(0, 0, 0, 0.04) !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
-}
-
-body.theme-light-cyan .el-table {
-  --el-table-text-color: var(--text-color) !important;
-  --el-table-header-text-color: var(--text-color-secondary) !important;
-  --el-table-row-hover-bg-color: rgba(0, 172, 193, 0.08) !important;
-}
-
-body.theme-light-cyan .el-table .el-table__row--striped td.el-table__cell {
-  background: rgba(0, 0, 0, 0.02) !important;
-}
-
-body.theme-light-cyan .el-dialog {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-message-box {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-select-dropdown {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-select-dropdown__item {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-select-dropdown__item.hover,
-body.theme-light-cyan .el-select-dropdown__item:hover {
-  background: rgba(0, 172, 193, 0.08) !important;
-}
-
-body.theme-light-cyan .el-dropdown-menu {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
-}
-
-body.theme-light-cyan .el-dropdown-menu__item {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-dropdown-menu__item:hover {
-  background: rgba(0, 172, 193, 0.1) !important;
-  color: var(--color-primary-dark) !important;
-}
-
-body.theme-light-cyan .el-dropdown-menu__item--divided {
-  border-top-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-body.theme-light-cyan .el-popover {
-  color: var(--text-color) !important;
-}
-
-body.theme-light-cyan .el-popover.el-popper[x-placement^='bottom'] .popper__arrow::after,
-body.theme-light-cyan .el-popover.el-popper[x-placement^='top'] .popper__arrow::after {
-  border-bottom-color: var(--bg-color-overlay) !important;
-  border-top-color: var(--bg-color-overlay) !important;
-}
-
-body.theme-light-cyan .el-pagination {
-  --el-pagination-text-color: var(--text-color) !important;
-  --el-pagination-button-bg-color: rgba(0, 0, 0, 0.04) !important;
-}
-
-body.theme-light-cyan ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-body.theme-light-cyan ::-webkit-scrollbar-thumb {
-  background: rgba(0, 172, 193, 0.3);
-}
-
-body.theme-light-cyan ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 172, 193, 0.5);
 }
 
 /* ===== Light background contrast override ===== */

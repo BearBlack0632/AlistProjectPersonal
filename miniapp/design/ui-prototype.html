@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alist Gateway - 小程序 UI 设计稿</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a1a; color: #f0f0f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 40px 20px; }
+h1 { text-align: center; color: #e63946; font-size: 28px; margin-bottom: 8px; }
+.subtitle { text-align: center; color: #aaa; font-size: 14px; margin-bottom: 40px; }
+.pages-grid { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; max-width: 1400px; margin: 0 auto; }
+.page-wrapper { display: flex; flex-direction: column; align-items: center; }
+.page-label { color: #e63946; font-size: 14px; font-weight: 600; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.phone-frame { width: 375px; height: 750px; background: #0a0a0a; border-radius: 40px; border: 3px solid #333; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.status-bar { height: 44px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #888; padding: 0 20px; }
+.nav-bar { height: 44px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: #f0f0f0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.content { padding: 16px; overflow-y: auto; height: calc(100% - 44px - 44px - 56px); }
+.tab-bar { height: 56px; background: #111; display: flex; border-top: 1px solid rgba(255,255,255,0.08); }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #888; gap: 2px; }
+.tab-item.active { color: #e63946; }
+.tab-icon { font-size: 20px; }
+
+/* Components */
+.card { background: rgba(30,30,30,0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.btn-primary { background: #e63946; color: #fff; border: none; border-radius: 8px; padding: 12px 24px; font-size: 15px; font-weight: 600; width: 100%; cursor: pointer; }
+.btn-secondary { background: rgba(255,255,255,0.08); color: #f0f0f0; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 12px 24px; font-size: 15px; width: 100%; cursor: pointer; }
+.input { background: rgba(40,40,40,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 12px; color: #f0f0f0; font-size: 14px; width: 100%; margin-bottom: 12px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+.tag-success { background: rgba(46,204,113,0.15); color: #2ecc71; }
+.tag-warning { background: rgba(243,156,18,0.15); color: #f39c12; }
+.tag-error { background: rgba(230,57,70,0.15); color: #e63946; }
+.tag-info { background: rgba(52,152,219,0.15); color: #3498db; }
+.text-secondary { color: #aaa; font-size: 12px; }
+.text-muted { color: #666; font-size: 11px; }
+.divider { height: 1px; background: rgba(255,255,255,0.08); margin: 16px 0; }
+
+/* Login Page */
+.login-header { text-align: center; padding: 40px 0 30px; }
+.login-title { font-size: 26px; font-weight: 700; color: #e63946; }
+.login-sub { font-size: 13px; color: #aaa; margin-top: 4px; }
+.login-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+.login-divider .line { flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+.login-divider .text { font-size: 12px; color: #666; }
+
+/* File list */
+.file-item { display: flex; align-items: center; gap: 12px; }
+.file-icon { font-size: 24px; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-size: 14px; color: #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-meta { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+/* User card */
+.user-card { display: flex; align-items: center; gap: 16px; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; background: #e63946; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #fff; }
+.menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.menu-icon { font-size: 18px; }
+.menu-text { flex: 1; font-size: 14px; }
+.menu-arrow { color: #666; }
+
+/* Breadcrumb */
+.breadcrumb { font-size: 12px; color: #aaa; margin-bottom: 12px; }
+.breadcrumb span { color: #e63946; cursor: pointer; }
+
+/* Survey */
+.survey-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.survey-title { font-size: 15px; font-weight: 600; }
+
+/* Question */
+.question-card { margin-bottom: 16px; }
+.question-header { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.question-num { color: #e63946; font-weight: 700; }
+.option { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 14px; }
+.radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #666; display: flex; align-items: center; justify-content: center; }
+.radio-selected { border-color: #e63946; }
+.radio-dot { width: 10px; height: 10px; border-radius: 50%; background: #e63946; }
+.stars { display: flex; gap: 8px; }
+.star { font-size: 26px; color: #444; cursor: pointer; }
+.star.active { color: #e63946; }
+
+/* Feedback */
+.form-label { font-size: 13px; color: #aaa; margin-bottom: 4px; display: block; }
+.textarea { background: rgba(40,40,40,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 12px; color: #f0f0f0; font-size: 14px; width: 100%; min-height: 80px; margin-bottom: 12px; resize: none; }
+.reply-box { background: rgba(230,57,70,0.08); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.reply-label { font-size: 11px; color: #e63946; font-weight: 500; }
+.reply-text { font-size: 13px; color: #f0f0f0; margin-top: 2px; }
+
+/* Unlock */
+.unlock-form { display: flex; gap: 8px; }
+.unlock-form .input { margin-bottom: 0; flex: 1; }
+.unlock-btn { white-space: nowrap; width: auto; padding: 10px 16px; }
+</style>
+</head>
+<body>
+
+<h1>Alist Gateway 小程序 UI 设计稿</h1>
+<p class="subtitle">BKsoftUI 黑红主题 | 750rpx 设计稿 | 共 8 个页面</p>
+
+<div class="pages-grid">
+
+<!-- 1. 登录页 -->
+<div class="page-wrapper">
+  <div class="page-label">1. 登录页</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">登录</div>
+    <div class="content">
+      <div class="login-header">
+        <div class="login-title">Alist Gateway</div>
+        <div class="login-sub">文件管理与访问控制</div>
+      </div>
+      <button class="btn-primary" style="height:48px;font-size:16px;">微信一键登录</button>
+      <div class="login-divider">
+        <div class="line"></div>
+        <div class="text">或使用账号登录</div>
+        <div class="line"></div>
+      </div>
+      <input class="input" placeholder="用户名">
+      <input class="input" type="password" placeholder="密码">
+      <button class="btn-primary" style="margin-top:4px;">登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 文件管理首页 -->
+<div class="page-wrapper">
+  <div class="page-label">2. 文件管理首页</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">文件管理</div>
+    <div class="content">
+      <div class="card file-item">
+        <span class="file-icon">📁</span>
+        <div class="file-info">
+          <div class="file-name">教学资料</div>
+          <div class="file-meta">共享教学文档</div>
+        </div>
+        <span style="color:#666;">›</span>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">📁</span>
+        <div class="file-info">
+          <div class="file-name">项目文档</div>
+          <div class="file-meta">项目相关文档资料</div>
+        </div>
+        <span style="color:#666;">›</span>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">📁</span>
+        <div class="file-info">
+          <div class="file-name">视频课程</div>
+          <div class="file-meta">暂无描述</div>
+        </div>
+        <span style="color:#666;">›</span>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab-item active"><span class="tab-icon">📄</span>文件</div>
+      <div class="tab-item"><span class="tab-icon">🔑</span>访问码</div>
+      <div class="tab-item"><span class="tab-icon">📋</span>问卷</div>
+      <div class="tab-item"><span class="tab-icon">👤</span>我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 文件浏览 -->
+<div class="page-wrapper">
+  <div class="page-label">3. 文件浏览</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">教学资料</div>
+    <div class="content">
+      <div class="breadcrumb"><span>根目录</span> / <span>教学资料</span></div>
+      <div class="card file-item">
+        <span class="file-icon">📁</span>
+        <div class="file-info">
+          <div class="file-name">设计模式</div>
+          <div class="file-meta">文件夹</div>
+        </div>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">📄</span>
+        <div class="file-info">
+          <div class="file-name">课程大纲.pdf</div>
+          <div class="file-meta">2.3 MB · 2025-06-15</div>
+        </div>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">🎬</span>
+        <div class="file-info">
+          <div class="file-name">第1讲 导论.mp4</div>
+          <div class="file-meta">156.8 MB · 2025-06-10</div>
+        </div>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">🖼</span>
+        <div class="file-info">
+          <div class="file-name">架构图.png</div>
+          <div class="file-meta">890 KB · 2025-06-08</div>
+        </div>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">📊</span>
+        <div class="file-info">
+          <div class="file-name">成绩表.xlsx</div>
+          <div class="file-meta">45 KB · 2025-06-01</div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab-item active"><span class="tab-icon">📄</span>文件</div>
+      <div class="tab-item"><span class="tab-icon">🔑</span>访问码</div>
+      <div class="tab-item"><span class="tab-icon">📋</span>问卷</div>
+      <div class="tab-item"><span class="tab-icon">👤</span>我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 文件预览 -->
+<div class="page-wrapper">
+  <div class="page-label">4. 文件预览</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">架构图.png</div>
+    <div class="content">
+      <div style="font-size:15px;font-weight:600;margin-bottom:4px;">架构图.png</div>
+      <div class="text-secondary" style="margin-bottom:16px;">890 KB</div>
+      <div style="background:rgba(30,30,30,0.85);border-radius:12px;height:280px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
+        <div style="text-align:center;">
+          <div style="font-size:60px;">🖼</div>
+          <div class="text-secondary" style="margin-top:8px;">图片预览区域</div>
+          <div class="text-muted" style="margin-top:4px;">点击可全屏查看</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;">
+        <button class="btn-secondary" style="flex:1;">下载</button>
+        <button class="btn-secondary" style="flex:1;">复制链接</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. 访问码 -->
+<div class="page-wrapper">
+  <div class="page-label">5. 访问码</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">访问码</div>
+    <div class="content">
+      <div style="font-size:16px;font-weight:600;margin-bottom:12px;">解锁访问码</div>
+      <div class="unlock-form">
+        <input class="input" placeholder="请输入访问码" style="margin-bottom:0;">
+        <button class="btn-primary unlock-btn">解锁</button>
+      </div>
+      <div class="divider"></div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:12px;">已解锁的文件夹</div>
+      <div class="card file-item">
+        <span class="file-icon">📁</span>
+        <div class="file-info">
+          <div class="file-name">教学资料</div>
+          <div class="text-muted" style="font-size:11px;">访问码: ABC123</div>
+        </div>
+      </div>
+      <div class="card file-item">
+        <span class="file-icon">📁</span>
+        <div class="file-info">
+          <div class="file-name">项目文档</div>
+          <div class="text-muted" style="font-size:11px;">访问码: XYZ789</div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab-item"><span class="tab-icon">📄</span>文件</div>
+      <div class="tab-item active"><span class="tab-icon">🔑</span>访问码</div>
+      <div class="tab-item"><span class="tab-icon">📋</span>问卷</div>
+      <div class="tab-item"><span class="tab-icon">👤</span>我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. 问卷列表 -->
+<div class="page-wrapper">
+  <div class="page-label">6. 问卷列表</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">问卷列表</div>
+    <div class="content">
+      <div class="card">
+        <div class="survey-header">
+          <span class="survey-title">教学质量调查</span>
+          <span class="tag tag-success">进行中</span>
+        </div>
+        <div class="text-secondary">对本学期教学质量进行全面调查</div>
+        <div class="text-muted" style="margin-top:6px;">创建于 2025-06-01</div>
+      </div>
+      <div class="card">
+        <div class="survey-header">
+          <span class="survey-title">课程反馈收集</span>
+          <span class="tag tag-success">进行中</span>
+        </div>
+        <div class="text-secondary">收集学生对课程的反馈意见</div>
+        <div class="text-muted" style="margin-top:6px;">创建于 2025-05-20</div>
+      </div>
+      <div class="card">
+        <div class="survey-header">
+          <span class="survey-title">需求调研</span>
+          <span class="tag tag-error">已截止</span>
+        </div>
+        <div class="text-secondary">下学年课程需求调研</div>
+        <div class="text-muted" style="margin-top:6px;">创建于 2025-04-10</div>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab-item"><span class="tab-icon">📄</span>文件</div>
+      <div class="tab-item"><span class="tab-icon">🔑</span>访问码</div>
+      <div class="tab-item active"><span class="tab-icon">📋</span>问卷</div>
+      <div class="tab-item"><span class="tab-icon">👤</span>我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- 7. 问卷填写 -->
+<div class="page-wrapper">
+  <div class="page-label">7. 问卷填写</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">教学质量调查</div>
+    <div class="content">
+      <div class="card question-card">
+        <div class="question-header">
+          <span class="question-num">1.</span>
+          <span style="font-size:14px;font-weight:500;">您对课程内容的满意度？</span>
+          <span class="tag tag-error" style="margin-left:6px;">必填</span>
+        </div>
+        <div class="option"><div class="radio radio-selected"><div class="radio-dot"></div></div>非常满意</div>
+        <div class="option"><div class="radio"></div>满意</div>
+        <div class="option"><div class="radio"></div>一般</div>
+        <div class="option"><div class="radio"></div>不满意</div>
+      </div>
+      <div class="card question-card">
+        <div class="question-header">
+          <span class="question-num">2.</span>
+          <span style="font-size:14px;font-weight:500;">请提出您的建议</span>
+        </div>
+        <textarea class="textarea" placeholder="请输入您的回答"></textarea>
+      </div>
+      <div class="card question-card">
+        <div class="question-header">
+          <span class="question-num">3.</span>
+          <span style="font-size:14px;font-weight:500;">总体评分</span>
+        </div>
+        <div class="stars">
+          <span class="star active">★</span>
+          <span class="star active">★</span>
+          <span class="star active">★</span>
+          <span class="star active">★</span>
+          <span class="star">★</span>
+        </div>
+      </div>
+      <button class="btn-primary" style="margin-top:8px;">提交问卷</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. 个人中心 -->
+<div class="page-wrapper">
+  <div class="page-label">8. 个人中心 + 反馈</div>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="nav-bar">个人中心</div>
+    <div class="content">
+      <div class="card user-card">
+        <div class="avatar">A</div>
+        <div>
+          <div style="font-size:17px;font-weight:600;">admin</div>
+          <span class="tag tag-info" style="margin-top:4px;">管理员</span>
+        </div>
+      </div>
+      <div class="card menu-item">
+        <span class="menu-icon">💬</span>
+        <span class="menu-text">意见反馈</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="card menu-item">
+        <span class="menu-icon">🔒</span>
+        <span class="menu-text">修改密码</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="card menu-item">
+        <span class="menu-icon">📄</span>
+        <span class="menu-text">访问日志</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <button class="btn-secondary" style="margin-top:16px;color:#e63946;border-color:rgba(230,57,70,0.3);">退出登录</button>
+    </div>
+    <div class="tab-bar">
+      <div class="tab-item"><span class="tab-icon">📄</span>文件</div>
+      <div class="tab-item"><span class="tab-icon">🔑</span>访问码</div>
+      <div class="tab-item"><span class="tab-icon">📋</span>问卷</div>
+      <div class="tab-item active"><span class="tab-icon">👤</span>我的</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div style="text-align:center;margin-top:60px;padding:40px;background:rgba(30,30,30,0.5);border-radius:16px;max-width:800px;margin-left:auto;margin-right:auto;">
+  <h2 style="color:#e63946;margin-bottom:16px;">设计规范说明</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;text-align:left;">
+    <div>
+      <h3 style="color:#f0f0f0;font-size:14px;margin-bottom:8px;">配色方案</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="width:40px;height:40px;background:#0a0a0a;border-radius:8px;border:1px solid #333;" title="#0a0a0a"></div>
+        <div style="width:40px;height:40px;background:#e63946;border-radius:8px;" title="#e63946"></div>
+        <div style="width:40px;height:40px;background:rgba(30,30,30,0.85);border-radius:8px;border:1px solid rgba(255,255,255,0.1);" title="玻璃态卡片"></div>
+        <div style="width:40px;height:40px;background:#f0f0f0;border-radius:8px;" title="#f0f0f0"></div>
+        <div style="width:40px;height:40px;background:#aaa;border-radius:8px;" title="#aaa"></div>
+        <div style="width:40px;height:40px;background:#2ecc71;border-radius:8px;" title="成功"></div>
+        <div style="width:40px;height:40px;background:#f39c12;border-radius:8px;" title="警告"></div>
+      </div>
+    </div>
+    <div>
+      <h3 style="color:#f0f0f0;font-size:14px;margin-bottom:8px;">设计参数</h3>
+      <div style="font-size:13px;color:#aaa;line-height:1.8;">
+        设计宽度: 750rpx<br>
+        背景色: #0a0a0a (纯黑)<br>
+        主色调: #e63946 (红色)<br>
+        卡片: rgba(30,30,30,0.85) 玻璃态<br>
+        圆角: 16rpx (卡片) / 8rpx (按钮)<br>
+        字体: 系统默认字体
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

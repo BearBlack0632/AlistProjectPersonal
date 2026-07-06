@@ -7,15 +7,17 @@ import (
 	"alist-gateway/database"
 	"alist-gateway/middleware"
 	"alist-gateway/model"
+	"alist-gateway/pwenc"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/crypto/bcrypt"
 )
 
-type UserHandler struct{}
+type UserHandler struct {
+	EncryptKey string // AES-256 hex key for password encryption
+}
 
-func NewUserHandler() *UserHandler {
-	return &UserHandler{}
+func NewUserHandler(encryptKey string) *UserHandler {
+	return &UserHandler{EncryptKey: encryptKey}
 }
 
 type updateProfileRequest struct {
@@ -75,18 +77,27 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.OldPassword)); err != nil {
-		middleware.RespondError(c, http.StatusBadRequest, "old password is incorrect")
-		return
+	// Verify old password — support both bcrypt (legacy) and AES (new)
+	if pwenc.IsBcryptHash(user.PasswordHash) {
+		if err := pwenc.CompareBcrypt(user.PasswordHash, req.OldPassword); err != nil {
+			middleware.RespondError(c, http.StatusBadRequest, "old password is incorrect")
+			return
+		}
+	} else {
+		decrypted, err := pwenc.Decrypt(user.PasswordHash, h.EncryptKey)
+		if err != nil || decrypted != req.OldPassword {
+			middleware.RespondError(c, http.StatusBadRequest, "old password is incorrect")
+			return
+		}
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	encrypted, err := pwenc.Encrypt(req.NewPassword, h.EncryptKey)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to hash password")
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to encrypt password")
 		return
 	}
 
-	user.PasswordHash = string(hash)
+	user.PasswordHash = encrypted
 	if err := database.Store.Users.UpdateUser(&user); err != nil {
 		middleware.RespondError(c, http.StatusInternalServerError, "failed to change password")
 		return

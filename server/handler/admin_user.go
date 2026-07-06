@@ -7,15 +7,17 @@ import (
 	"alist-gateway/database"
 	"alist-gateway/middleware"
 	"alist-gateway/model"
+	"alist-gateway/pwenc"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/crypto/bcrypt"
 )
 
-type AdminUserHandler struct{}
+type AdminUserHandler struct {
+	EncryptKey string // AES-256 hex key for password encryption
+}
 
-func NewAdminUserHandler() *AdminUserHandler {
-	return &AdminUserHandler{}
+func NewAdminUserHandler(encryptKey string) *AdminUserHandler {
+	return &AdminUserHandler{EncryptKey: encryptKey}
 }
 
 type createUserRequest struct {
@@ -71,9 +73,9 @@ func (h *AdminUserHandler) Create(c *gin.Context) {
 		return
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	encrypted, err := pwenc.Encrypt(req.Password, h.EncryptKey)
 	if err != nil {
-		middleware.RespondError(c, http.StatusInternalServerError, "failed to hash password")
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to encrypt password")
 		return
 	}
 
@@ -85,7 +87,7 @@ func (h *AdminUserHandler) Create(c *gin.Context) {
 	user := &model.User{
 		Username:     req.Username,
 		Email:        req.Email,
-		PasswordHash: string(hash),
+		PasswordHash: encrypted,
 		Role:         role,
 		Status:       model.StatusActive,
 	}
@@ -129,12 +131,12 @@ func (h *AdminUserHandler) Update(c *gin.Context) {
 		existing.Status = model.UserStatus(req.Status)
 	}
 	if req.Password != "" {
-		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		encrypted, err := pwenc.Encrypt(req.Password, h.EncryptKey)
 		if err != nil {
-			middleware.RespondError(c, http.StatusInternalServerError, "failed to hash password")
+			middleware.RespondError(c, http.StatusInternalServerError, "failed to encrypt password")
 			return
 		}
-		existing.PasswordHash = string(hash)
+		existing.PasswordHash = encrypted
 	}
 
 	if err := database.Store.Users.UpdateUser(&existing); err != nil {
@@ -249,4 +251,41 @@ func (h *AdminUserHandler) FolderAccess(c *gin.Context) {
 	}
 
 	middleware.RespondSuccess(c, items)
+}
+
+// GetPassword decrypts and returns the plaintext password for a user (admin only).
+func (h *AdminUserHandler) GetPassword(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		middleware.RespondError(c, http.StatusBadRequest, "invalid user id")
+		return
+	}
+
+	rec, ok := database.Store.Users.FindByID(uint(id))
+	if !ok {
+		middleware.RespondError(c, http.StatusNotFound, "user not found")
+		return
+	}
+	user := database.Store.Users.ToModel(rec)
+
+	if user.PasswordHash == "" {
+		middleware.RespondError(c, http.StatusNotFound, "no password set")
+		return
+	}
+
+	// Check if password is still a legacy bcrypt hash
+	if pwenc.IsBcryptHash(user.PasswordHash) {
+		middleware.RespondError(c, http.StatusConflict, "password is still in legacy format; user must login to trigger migration")
+		return
+	}
+
+	plaintext, err := pwenc.Decrypt(user.PasswordHash, h.EncryptKey)
+	if err != nil {
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to decrypt password")
+		return
+	}
+
+	middleware.RespondSuccess(c, gin.H{
+		"password": plaintext,
+	})
 }

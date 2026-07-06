@@ -117,8 +117,8 @@ function goToFolderById(folderId: number) {
 .access-card { width: 500px; }
 .access-card h2 { margin: 0 0 8px; }
 .access-card h3 { margin: 0 0 8px; }
-.subtitle { color: var(--text-color-secondary, #b0b0b0); margin-bottom: 24px; }
+.subtitle { color: var(--text-color-secondary, #cccccc); margin-bottom: 24px; }
 .unlocked-info { margin-top: 24px; border-top: 1px solid var(--border-color-light, rgba(255, 255, 255, 0.08)); padding-top: 24px; }
 .my-codes-card { width: 700px; }
-.codes-loading, .codes-empty { text-align: center; padding: 20px 0; color: var(--text-color-secondary, #b0b0b0); }
+.codes-loading, .codes-empty { text-align: center; padding: 20px 0; color: var(--text-color-secondary, #cccccc); }
 </style>

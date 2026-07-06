@@ -6,6 +6,7 @@ set "ROOT=%~dp0"
 set "WEB_DIR=%ROOT%web"
 set "SERVER_DIR=%ROOT%server"
 set "ALIST_DIR=%ROOT%alist"
+set "MINIAPP_DIR=%ROOT%miniapp"
 set "ALIST_PORT=5244"
 set "FRONTEND_PORT=3200"
 set "BACKEND_PORT=8080"
@@ -40,7 +41,7 @@ echo ========================================
 echo.
 
 :: ---- Step 1: Stop ALL existing services on relevant ports ----
-echo [1/6] Stopping any running services on ports %BACKEND_PORT%, %ALIST_PORT%...
+echo [1/7] Stopping any running services on ports %BACKEND_PORT%, %ALIST_PORT%...
 
 :: Kill process on backend port
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":%BACKEND_PORT%" ^| findstr "LISTENING"') do (
@@ -60,7 +61,7 @@ echo   All ports cleared.
 echo.
 
 :: ---- Step 2: Start Alist ----
-echo [2/6] Starting Alist service...
+echo [2/7] Starting Alist service...
 if exist "%ALIST_DIR%\alist.exe" (
     pushd "%ALIST_DIR%"
     start "Alist-Server" /B "%ALIST_DIR%\alist.exe" server
@@ -88,7 +89,7 @@ if exist "%ALIST_DIR%\alist.exe" (
 echo.
 
 :: ---- Step 3: Install dependencies if needed ----
-echo [3/6] Checking dependencies...
+echo [3/7] Checking dependencies...
 
 if not exist "%WEB_DIR%\node_modules" (
     echo   Installing frontend dependencies...
@@ -100,11 +101,22 @@ if not exist "%WEB_DIR%\node_modules" (
         exit /b 1
     )
 )
+
+if not exist "%MINIAPP_DIR%\node_modules" (
+    echo   Installing miniapp dependencies...
+    cd /d "%MINIAPP_DIR%"
+    call npm install
+    if errorlevel 1 (
+        echo   [ERROR] Miniapp npm install failed!
+    ) else (
+        echo   Miniapp dependencies OK.
+    )
+)
 echo   Dependencies OK.
 echo.
 
 :: ---- Step 4: Build frontend ----
-echo [4/6] Building frontend...
+echo [4/7] Building frontend...
 cd /d "%WEB_DIR%"
 if exist "node_modules" (
     echo   Building production frontend...
@@ -121,8 +133,22 @@ if exist "node_modules" (
 )
 echo.
 
-:: ---- Step 5: Build & Start backend ----
-echo [5/6] Building and starting backend...
+:: ---- Step 5: Build miniapp ----
+echo [5/7] Building miniapp (WeChat)...
+if exist "%MINIAPP_DIR%\node_modules" (
+    echo   Starting miniapp watch compiler...
+    cd /d "%MINIAPP_DIR%"
+    start "Miniapp-Compiler" /B cmd /c call npm run dev:mp-weixin
+    echo   Miniapp compiler started - output: dist/dev/mp-weixin
+    echo   [INFO] Point WeChat DevTools to: %MINIAPP_DIR%dist\dev\mp-weixin
+) else (
+    echo   [WARN] Miniapp node_modules not found, skipping.
+    echo   Run 'npm install' in miniapp/ directory first.
+)
+echo.
+
+:: ---- Step 6: Build & Start backend ----
+echo [6/7] Building and starting backend...
 
 :: Ensure data directory exists for CSV storage
 if not exist "%SERVER_DIR%\data" (
@@ -144,7 +170,8 @@ if %errorlevel%==0 (
     echo   Build OK. Starting Go backend on port %BACKEND_PORT%...
     echo   Data stored in: %SERVER_DIR%\data\
     echo   Admin account:  admin / admin123
-    echo   Frontend: served by Go backend (production build)
+    echo   Frontend: served by Go backend - production build
+    echo   Miniapp:  %MINIAPP_DIR%dist\dev\mp-weixin
     start "AlistGateway-Server" /B "%SERVER_DIR%\gateway.exe"
     echo   Backend started.
 ) else (
@@ -152,8 +179,8 @@ if %errorlevel%==0 (
     echo   [INFO] Please install Go or add it to system PATH.
 )
 
-:: ---- Step 6: Open browser ----
-echo [6/6] Opening browser...
+:: ---- Step 7: Open browser ----
+echo [7/7] Opening browser...
 start "" "http://localhost:%BACKEND_PORT%"
 echo.
 
@@ -163,6 +190,7 @@ echo   Alist:    http://localhost:%ALIST_PORT%
 echo   Frontend+Backend: http://localhost:%BACKEND_PORT%
 echo.
 echo   Cloudflare Tunnel target: port %BACKEND_PORT% (Go backend serves frontend)
+echo   Miniapp output: %MINIAPP_DIR%dist\dev\mp-weixin
 echo.
 echo   Type Y and press Enter to stop all services...
 echo ========================================

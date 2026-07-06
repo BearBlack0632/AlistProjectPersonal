@@ -22,11 +22,18 @@ type Config struct {
 	BaiduClientID     string
 	BaiduClientSecret string
 
+	// WeChat Mini Program
+	WxAppID     string
+	WxAppSecret string
+
 	// Tunnel target (frontend dev server port)
 	TunnelTargetPort string
 
 	// Static frontend files directory (empty = disabled)
 	StaticDir string
+
+	// Password encryption key (AES-256, 64 hex chars)
+	PasswordEncryptKey string
 
 	// Security settings
 	AllowedOrigins   []string
@@ -128,7 +135,10 @@ func Load() *Config {
 		AdminPassword:     os.Getenv("ADMIN_PASSWORD"),
 		BaiduClientID:     os.Getenv("BAIDU_CLIENT_ID"),
 		BaiduClientSecret: os.Getenv("BAIDU_CLIENT_SECRET"),
+		WxAppID:           os.Getenv("WX_APP_ID"),
+		WxAppSecret:       os.Getenv("WX_APP_SECRET"),
 		StaticDir:         getEnv("STATIC_DIR", "../web/dist"),
+		PasswordEncryptKey: os.Getenv("PASSWORD_ENCRYPT_KEY"),
 		AllowedOrigins:    origins,
 		MaxBodySize:       maxBody,
 		LockoutThreshold:  lockoutThreshold,

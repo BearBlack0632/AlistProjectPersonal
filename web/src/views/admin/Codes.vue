@@ -57,7 +57,7 @@
         </el-form-item>
         <el-form-item :label="$t('admin.codes.maxUses')">
           <el-input-number v-model="form.max_uses" :min="0" />
-          <span style="margin-left:8px;color:var(--text-color-secondary, #b0b0b0)">{{ $t('admin.codes.zeroUnlimited') }}</span>
+          <span style="margin-left:8px;color:var(--text-color-secondary, #cccccc)">{{ $t('admin.codes.zeroUnlimited') }}</span>
         </el-form-item>
         <el-form-item :label="$t('admin.codes.expiresAt')">
           <el-date-picker v-model="form.expires_at" type="datetime" />

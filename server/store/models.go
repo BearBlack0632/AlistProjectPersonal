@@ -19,6 +19,11 @@ type DataStore struct {
 	Visibilities    *VisibilityStore
 	Settings        *SettingStore
 	UserAccessCodes *UserAccessCodeStore
+	Surveys         *SurveyStore
+	Questions       *QuestionStore
+	SurveyResponses *SurveyResponseStore
+	QuestionAnswers *QuestionAnswerStore
+	Feedbacks       *FeedbackStore
 }
 
 // InitDataStore creates and loads all stores from the given data directory.
@@ -26,7 +31,7 @@ func InitDataStore(dataDir string) (*DataStore, error) {
 	ds := &DataStore{}
 
 	ds.Users = &UserStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "users.csv"),
-		[]string{"id", "username", "email", "password_hash", "role", "status", "created_at", "updated_at"})}
+		[]string{"id", "username", "email", "password_hash", "role", "status", "wx_openid", "wx_unionid", "created_at", "updated_at"})}
 
 	ds.Folders = &FolderStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "folders.csv"),
 		[]string{"id", "name", "alist_path", "description", "is_public", "parent_id", "sort_order", "status", "created_at", "updated_at"})}
@@ -48,6 +53,21 @@ func InitDataStore(dataDir string) (*DataStore, error) {
 
 	ds.UserAccessCodes = &UserAccessCodeStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "user_access_codes.csv"),
 		[]string{"id", "user_id", "access_code_id", "folder_id", "created_at"})}
+
+	ds.Surveys = &SurveyStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "surveys.csv"),
+		[]string{"id", "title", "description", "status", "start_at", "end_at", "max_responses", "allow_anonymous", "created_by", "created_at", "updated_at"})}
+
+	ds.Questions = &QuestionStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "questions.csv"),
+		[]string{"id", "survey_id", "question_type", "title", "description", "options", "required", "sort_order", "created_at", "updated_at"})}
+
+	ds.SurveyResponses = &SurveyResponseStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "survey_responses.csv"),
+		[]string{"id", "survey_id", "user_id", "submitted_at", "created_at"})}
+
+	ds.QuestionAnswers = &QuestionAnswerStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "question_answers.csv"),
+		[]string{"id", "response_id", "question_id", "answer_text", "answer_value", "created_at"})}
+
+	ds.Feedbacks = &FeedbackStore{CSVStore: NewCSVStore(filepath.Join(dataDir, "feedbacks.csv"),
+		[]string{"id", "user_id", "username", "category", "title", "description", "status", "admin_reply", "created_at", "updated_at"})}
 
 	// Load all stores from disk
 	if err := ds.Users.Load(); err != nil {
@@ -74,6 +94,21 @@ func InitDataStore(dataDir string) (*DataStore, error) {
 	if err := ds.UserAccessCodes.Load(); err != nil {
 		return nil, err
 	}
+	if err := ds.Surveys.Load(); err != nil {
+		return nil, err
+	}
+	if err := ds.Questions.Load(); err != nil {
+		return nil, err
+	}
+	if err := ds.SurveyResponses.Load(); err != nil {
+		return nil, err
+	}
+	if err := ds.QuestionAnswers.Load(); err != nil {
+		return nil, err
+	}
+	if err := ds.Feedbacks.Load(); err != nil {
+		return nil, err
+	}
 	return ds, nil
 }
 
@@ -89,6 +124,15 @@ func (s *UserStore) ToModel(m map[string]string) model.User {
 
 func (s *UserStore) FindByUsername(username string) (*model.User, error) {
 	rec, ok := s.FindOneWhere("username", username)
+	if !ok {
+		return nil, ErrNotFound
+	}
+	u := s.ToModel(rec)
+	return &u, nil
+}
+
+func (s *UserStore) FindByWxOpenID(openid string) (*model.User, error) {
+	rec, ok := s.FindOneWhere("wx_openid", openid)
 	if !ok {
 		return nil, ErrNotFound
 	}
@@ -533,6 +577,260 @@ var ErrNotFound = &NotFoundError{}
 type NotFoundError struct{}
 
 func (e *NotFoundError) Error() string { return "record not found" }
+
+// ===================== SurveyStore =====================
+
+type SurveyStore struct{ *CSVStore }
+
+func (s *SurveyStore) ToModel(m map[string]string) model.Survey {
+	var sv model.Survey
+	MapToStruct(m, &sv)
+	return sv
+}
+
+func (s *SurveyStore) CreateSurvey(sv *model.Survey) error {
+	rec := StructToMap(sv)
+	created, err := s.Create(rec)
+	if err != nil {
+		return err
+	}
+	*sv = s.ToModel(created)
+	return nil
+}
+
+func (s *SurveyStore) UpdateSurvey(sv *model.Survey) error {
+	rec := StructToMap(*sv)
+	delete(rec, "id")
+	_, ok := s.Update(sv.ID, rec)
+	if !ok {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *SurveyStore) ListSurveys(page, pageSize int) ([]model.Survey, int) {
+	all := s.List()
+	total := len(all)
+	sort.Slice(all, func(i, j int) bool {
+		return all[i]["created_at"] > all[j]["created_at"]
+	})
+	start := (page - 1) * pageSize
+	if start >= len(all) {
+		return nil, total
+	}
+	end := start + pageSize
+	if end > len(all) {
+		end = len(all)
+	}
+	var surveys []model.Survey
+	for _, r := range all[start:end] {
+		surveys = append(surveys, s.ToModel(r))
+	}
+	return surveys, total
+}
+
+// ===================== QuestionStore =====================
+
+type QuestionStore struct{ *CSVStore }
+
+func (s *QuestionStore) ToModel(m map[string]string) model.Question {
+	var q model.Question
+	MapToStruct(m, &q)
+	return q
+}
+
+func (s *QuestionStore) CreateQuestion(q *model.Question) error {
+	rec := StructToMap(q)
+	created, err := s.Create(rec)
+	if err != nil {
+		return err
+	}
+	*q = s.ToModel(created)
+	return nil
+}
+
+func (s *QuestionStore) UpdateQuestion(q *model.Question) error {
+	rec := StructToMap(*q)
+	delete(rec, "id")
+	_, ok := s.Update(q.ID, rec)
+	if !ok {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *QuestionStore) FindBySurveyID(surveyID uint) []model.Question {
+	recs := s.FindWhere("survey_id", strconv.FormatUint(uint64(surveyID), 10))
+	var questions []model.Question
+	for _, r := range recs {
+		questions = append(questions, s.ToModel(r))
+	}
+	sort.Slice(questions, func(i, j int) bool {
+		return questions[i].SortOrder < questions[j].SortOrder
+	})
+	return questions
+}
+
+// ===================== SurveyResponseStore =====================
+
+type SurveyResponseStore struct{ *CSVStore }
+
+func (s *SurveyResponseStore) ToModel(m map[string]string) model.SurveyResponse {
+	var sr model.SurveyResponse
+	MapToStruct(m, &sr)
+	return sr
+}
+
+func (s *SurveyResponseStore) CreateResponse(sr *model.SurveyResponse) error {
+	rec := StructToMap(sr)
+	created, err := s.Create(rec)
+	if err != nil {
+		return err
+	}
+	*sr = s.ToModel(created)
+	return nil
+}
+
+func (s *SurveyResponseStore) FindBySurveyID(surveyID uint) []model.SurveyResponse {
+	recs := s.FindWhere("survey_id", strconv.FormatUint(uint64(surveyID), 10))
+	var responses []model.SurveyResponse
+	for _, r := range recs {
+		responses = append(responses, s.ToModel(r))
+	}
+	return responses
+}
+
+func (s *SurveyResponseStore) FindByUserID(userID uint) []model.SurveyResponse {
+	recs := s.FindWhere("user_id", strconv.FormatUint(uint64(userID), 10))
+	var responses []model.SurveyResponse
+	for _, r := range recs {
+		responses = append(responses, s.ToModel(r))
+	}
+	return responses
+}
+
+func (s *SurveyResponseStore) FindByUserAndSurvey(userID, surveyID uint) (*model.SurveyResponse, error) {
+	uidStr := strconv.FormatUint(uint64(userID), 10)
+	sidStr := strconv.FormatUint(uint64(surveyID), 10)
+	for _, r := range s.List() {
+		if r["user_id"] == uidStr && r["survey_id"] == sidStr {
+			sr := s.ToModel(r)
+			return &sr, nil
+		}
+	}
+	return nil, ErrNotFound
+}
+
+// ===================== QuestionAnswerStore =====================
+
+type QuestionAnswerStore struct{ *CSVStore }
+
+func (s *QuestionAnswerStore) ToModel(m map[string]string) model.QuestionAnswer {
+	var qa model.QuestionAnswer
+	MapToStruct(m, &qa)
+	return qa
+}
+
+func (s *QuestionAnswerStore) CreateAnswer(qa *model.QuestionAnswer) error {
+	rec := StructToMap(qa)
+	created, err := s.Create(rec)
+	if err != nil {
+		return err
+	}
+	*qa = s.ToModel(created)
+	return nil
+}
+
+func (s *QuestionAnswerStore) FindByResponseID(responseID uint) []model.QuestionAnswer {
+	recs := s.FindWhere("response_id", strconv.FormatUint(uint64(responseID), 10))
+	var answers []model.QuestionAnswer
+	for _, r := range recs {
+		answers = append(answers, s.ToModel(r))
+	}
+	return answers
+}
+
+func (s *QuestionAnswerStore) FindByQuestionID(questionID uint) []model.QuestionAnswer {
+	recs := s.FindWhere("question_id", strconv.FormatUint(uint64(questionID), 10))
+	var answers []model.QuestionAnswer
+	for _, r := range recs {
+		answers = append(answers, s.ToModel(r))
+	}
+	return answers
+}
+
+// ===================== FeedbackStore =====================
+
+type FeedbackStore struct{ *CSVStore }
+
+func (s *FeedbackStore) ToModel(m map[string]string) model.Feedback {
+	var fb model.Feedback
+	MapToStruct(m, &fb)
+	return fb
+}
+
+func (s *FeedbackStore) CreateFeedback(fb *model.Feedback) error {
+	rec := StructToMap(fb)
+	created, err := s.Create(rec)
+	if err != nil {
+		return err
+	}
+	*fb = s.ToModel(created)
+	return nil
+}
+
+func (s *FeedbackStore) UpdateFeedback(fb *model.Feedback) error {
+	rec := StructToMap(*fb)
+	delete(rec, "id")
+	_, ok := s.Update(fb.ID, rec)
+	if !ok {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *FeedbackStore) ListFeedbacks(category, status string, page, pageSize int) ([]model.Feedback, int) {
+	all := s.List()
+	var filtered []map[string]string
+	for _, r := range all {
+		if category != "" && r["category"] != category {
+			continue
+		}
+		if status != "" && r["status"] != status {
+			continue
+		}
+		filtered = append(filtered, r)
+	}
+	total := len(filtered)
+	sort.Slice(filtered, func(i, j int) bool {
+		return filtered[i]["created_at"] > filtered[j]["created_at"]
+	})
+	start := (page - 1) * pageSize
+	if start >= len(filtered) {
+		return nil, total
+	}
+	end := start + pageSize
+	if end > len(filtered) {
+		end = len(filtered)
+	}
+	var feedbacks []model.Feedback
+	for _, r := range filtered[start:end] {
+		feedbacks = append(feedbacks, s.ToModel(r))
+	}
+	return feedbacks, total
+}
+
+func (s *FeedbackStore) FindByUserID(userID uint) []model.Feedback {
+	recs := s.FindWhere("user_id", strconv.FormatUint(uint64(userID), 10))
+	var feedbacks []model.Feedback
+	for _, r := range recs {
+		feedbacks = append(feedbacks, s.ToModel(r))
+	}
+	sort.Slice(feedbacks, func(i, j int) bool {
+		return feedbacks[i].CreatedAt.After(feedbacks[j].CreatedAt)
+	})
+	return feedbacks
+}
 
 // helpers
 func parseUintPtr(s string) *uint {

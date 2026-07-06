@@ -11,23 +11,23 @@
   /* Page background — opaque */
   --bg-page: #000000;
 
-  /* Glass Background System — 20% opacity, pure black base */
-  --bg-color: rgba(0, 0, 0, 0.2);
-  --bg-color-dark: rgba(0, 0, 0, 0.2);
-  --bg-color-overlay: rgba(0, 0, 0, 0.2);
-  --bg-color-card: rgba(0, 0, 0, 0.2);
-  --bg-color-sidebar: rgba(0, 0, 0, 0.2);
-  --bg-color-header: rgba(0, 0, 0, 0.2);
+  /* Glass Background System — enhanced opacity for readability */
+  --bg-color: rgba(10, 10, 10, 0.6);
+  --bg-color-dark: rgba(5, 5, 5, 0.7);
+  --bg-color-overlay: rgba(15, 15, 15, 0.85);
+  --bg-color-card: rgba(18, 18, 18, 0.75);
+  --bg-color-sidebar: rgba(10, 10, 10, 0.8);
+  --bg-color-header: rgba(10, 10, 10, 0.7);
 
-  /* Text Colors */
-  --text-color: #f5f5f5;
-  --text-color-secondary: #b0b0b0;
-  --text-color-placeholder: #666;
-  --text-color-accent: #e63946;
+  /* Text Colors — high contrast for black background */
+  --text-color: #ffffff;
+  --text-color-secondary: #cccccc;
+  --text-color-placeholder: #888888;
+  --text-color-accent: #ff6b6b;
 
   /* Border Colors */
-  --border-color: rgba(230, 57, 70, 0.2);
-  --border-color-light: rgba(255, 255, 255, 0.08);
+  --border-color: rgba(230, 57, 70, 0.25);
+  --border-color-light: rgba(255, 255, 255, 0.12);
 
   /* Shadows with red glow */
   --shadow-sm: 0 1px 2px 0 rgba(230, 57, 70, 0.1);
@@ -47,10 +47,10 @@
   --header-height: 60px;
 
   /* Glassmorphism */
-  --glass-bg: rgba(255, 255, 255, 0.05);
-  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.15);
   --glass-blur: 20px;
-  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
 }
 
 /* Sparkle Animation */
@@ -76,58 +76,4 @@
   100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
 }
 
-/* ===== White-Cyan Theme ===== */
-body.theme-light-cyan {
-  --color-primary: #00acc1;
-  --color-primary-dark: #00838f;
-  --color-primary-light: #4dd0e1;
-  --color-success: #43a047;
-  --color-warning: #fb8c00;
-  --color-danger: #e53935;
-  --color-info: #78909c;
-
-  --bg-page: #f0f2f5;
-
-  --bg-color: rgba(240, 242, 245, 0.2);
-  --bg-color-dark: rgba(224, 224, 224, 0.2);
-  --bg-color-overlay: rgba(255, 255, 255, 0.2);
-  --bg-color-card: rgba(255, 255, 255, 0.2);
-  --bg-color-sidebar: rgba(255, 255, 255, 0.2);
-  --bg-color-header: rgba(255, 255, 255, 0.2);
-
-  --text-color: #1a1a2e;
-  --text-color-secondary: #546e7a;
-  --text-color-placeholder: #90a4ae;
-  --text-color-accent: #00acc1;
-
-  --border-color: rgba(0, 172, 193, 0.2);
-  --border-color-light: rgba(0, 0, 0, 0.08);
-
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
-  --shadow: 0 2px 8px 0 rgba(0, 172, 193, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 16px -1px rgba(0, 172, 193, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-glow: 0 0 20px rgba(0, 172, 193, 0.2), 0 0 40px rgba(0, 172, 193, 0.08);
-
-  --glass-bg: rgba(0, 0, 0, 0.03);
-  --glass-border: rgba(0, 0, 0, 0.1);
-  --glass-blur: 20px;
-  --glass-highlight: rgba(255, 255, 255, 0.3);
-}
-
-body.theme-light-cyan .sparkle-particle {
-  background: var(--color-primary, #00acc1);
-  box-shadow: 0 0 6px var(--color-primary, #00acc1), 0 0 12px rgba(0, 172, 193, 0.2);
-}
-
-body.theme-light-cyan .sparkle-particle.particle-glow {
-  box-shadow: 0 0 10px var(--color-primary, #00acc1), 0 0 20px rgba(0, 172, 193, 0.3), 0 0 30px rgba(0, 172, 193, 0.1);
-}
-
-body.theme-light-cyan .sparkle-particle.particle-drift {
-  box-shadow: 0 0 15px var(--color-primary, #00acc1), 0 0 30px rgba(0, 172, 193, 0.15);
-}
-
-body.theme-light-cyan .sparkle-particle.particle-dust {
-  box-shadow: 0 0 3px var(--color-primary, #00acc1);
-}
 

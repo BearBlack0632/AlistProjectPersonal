@@ -20,18 +20,24 @@
             </el-breadcrumb>
           </div>
           <div class="header-right">
+            <el-button size="small" @click="router.push('/access')">
+              <el-icon><Back /></el-icon>
+              {{ $t('common.back') }}
+            </el-button>
             <el-input v-model="search" :placeholder="$t('files.searchFiles')" clearable style="width: 200px" size="small" />
           </div>
         </div>
       </template>
 
-      <div v-loading="loading">
+      <div v-loading="loading" class="file-list-container" @scroll="onScroll">
         <template v-if="viewMode === 'list'">
-          <el-table :data="filteredFiles" @row-click="handleRowClick" style="width: 100%" stripe>
+          <el-table :data="filteredFiles" @row-click="handleRowClick" style="width: 100%" stripe
+                    :row-class-name="tableRowClassName">
             <el-table-column :label="$t('files.name')" min-width="300">
               <template #default="{ row }">
-                <div class="file-name">
-                  <el-icon :size="18" :color="row.is_dir ? 'var(--color-primary, #e63946)' : 'var(--text-color-secondary, #b0b0b0)'">
+                <div class="file-name"
+                     @mouseenter="prefetchDir(row as AlistFile)">
+                  <el-icon :size="18" :color="row.is_dir ? 'var(--color-primary, #e63946)' : 'var(--text-color-secondary, #cccccc)'">
                     <Folder v-if="row.is_dir" />
                     <Document v-else />
                   </el-icon>
@@ -60,7 +66,7 @@
         <template v-else>
           <div class="grid-view">
             <div v-for="file in filteredFiles" :key="file.name" class="grid-item" @click="handleFileClick(file)">
-              <el-icon :size="48" :color="file.is_dir ? 'var(--color-primary, #e63946)' : 'var(--text-color-secondary, #b0b0b0)'">
+              <el-icon :size="48" :color="file.is_dir ? 'var(--color-primary, #e63946)' : 'var(--text-color-secondary, #cccccc)'">
                 <Folder v-if="file.is_dir" />
                 <Document v-else />
               </el-icon>
@@ -90,7 +96,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { filesApi } from '@/api/files'
 import { formatFileSize, formatDate } from '@/utils/format'
-import { List, Grid, Folder, Document } from '@element-plus/icons-vue'
+import { List, Grid, Folder, Document, Back } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import type { AlistFile } from '@/types'
@@ -137,12 +143,36 @@ function handleRowClick(row: AlistFile) {
 
 function handleFileClick(file: AlistFile) {
   if (file.is_dir) {
-    currentPath.value = currentPath.value === '/' ? `/${file.name}` : `${currentPath.value}/${file.name}`
+    const newPath = currentPath.value === '/' ? `/${file.name}` : `${currentPath.value}/${file.name}`
+    currentPath.value = newPath
     currentPage.value = 1
     loadFiles()
+    // Prefetch next page in background
+    filesApi.prefetchList(folderId.value, newPath, 2, pageSize)
   } else {
     router.push({ path: '/files/preview', query: { folder_id: folderId.value, path: currentPath.value + '/' + file.name } })
   }
+}
+
+// Prefetch subdirectory file list on hover (warm the cache)
+function prefetchDir(file: AlistFile) {
+  if (!file.is_dir || !folderId.value) return
+  const subPath = currentPath.value === '/' ? `/${file.name}` : `${currentPath.value}/${file.name}`
+  filesApi.prefetchList(folderId.value, subPath, 1, pageSize)
+}
+
+// Scroll handler: prefetch next page when near bottom
+function onScroll(e: Event) {
+  const el = e.target as HTMLElement
+  if (loading.value || currentPage.value * pageSize >= total.value) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 200) {
+    currentPage.value++
+    loadFiles()
+  }
+}
+
+function tableRowClassName({ row }: { row: AlistFile }) {
+  return row.is_dir ? 'dir-row' : 'file-row'
 }
 
 async function loadFiles() {
@@ -179,6 +209,10 @@ onMounted(() => {
   const fid = route.query.folder_id
   if (fid) {
     folderId.value = Number(fid)
+    const pathQuery = route.query.path as string
+    if (pathQuery) {
+      currentPath.value = pathQuery
+    }
     loadFiles()
   }
 })
@@ -186,7 +220,8 @@ onMounted(() => {
 watch(() => route.query.folder_id, (newVal, oldVal) => {
   if (newVal) {
     folderId.value = Number(newVal)
-    currentPath.value = '/'
+    const pathQuery = route.query.path as string
+    currentPath.value = pathQuery || '/'
     loadFiles()
   }
 })
@@ -195,9 +230,10 @@ watch(() => route.query.folder_id, (newVal, oldVal) => {
 watch(() => route.fullPath, () => {
   if (route.name === 'FileBrowser') {
     const fid = route.query.folder_id
-    if (fid && Number(fid) !== folderId.value) {
+    if (fid) {
       folderId.value = Number(fid)
-      currentPath.value = '/'
+      const pathQuery = route.query.path as string
+      currentPath.value = pathQuery || '/'
       loadFiles()
     }
   }
@@ -219,6 +255,12 @@ watch(() => route.fullPath, () => {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .file-name {
@@ -264,5 +306,19 @@ watch(() => route.fullPath, () => {
   margin-top: 16px;
   display: flex;
   justify-content: center;
+}
+
+.file-list-container {
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+:deep(.dir-row) {
+  cursor: pointer;
+}
+
+:deep(.dir-row:hover td) {
+  background: rgba(230, 57, 70, 0.06) !important;
 }
 </style>

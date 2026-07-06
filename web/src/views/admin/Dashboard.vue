@@ -119,11 +119,11 @@ onMounted(async () => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
 }
 
 .stat-label {
   font-size: 14px;
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
 }
 </style>

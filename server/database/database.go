@@ -7,9 +7,8 @@ import (
 
 	"alist-gateway/config"
 	"alist-gateway/model"
+	"alist-gateway/pwenc"
 	"alist-gateway/store"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
 // Store is the global data store, initialized by Init().
@@ -48,14 +47,14 @@ func seedAdmin(cfg *config.Config) error {
 		return nil
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	encrypted, err := pwenc.Encrypt(password, cfg.PasswordEncryptKey)
 	if err != nil {
 		return err
 	}
 
 	admin := &model.User{
 		Username:     cfg.AdminUsername,
-		PasswordHash: string(hash),
+		PasswordHash: encrypted,
 		Role:         model.RoleAdmin,
 		Status:       model.StatusActive,
 	}

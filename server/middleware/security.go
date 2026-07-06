@@ -15,8 +15,9 @@ import (
 func SecurityHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("X-Content-Type-Options", "nosniff")
-		// Use CSP frame-ancestors instead of X-Frame-Options (modern approach)
-		c.Header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		// CSP: Vue.js requires 'unsafe-eval' for template compilation;
+		// 'unsafe-inline' for styles; frame-ancestors prevents clickjacking.
+		c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
 		c.Header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")

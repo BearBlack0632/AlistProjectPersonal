@@ -9,18 +9,17 @@
           router
           class="nav-menu"
         >
-          <el-menu-item index="/files">{{ $t('nav.files') }}</el-menu-item>
+          <!-- 访问码 (一级菜单) -->
           <el-menu-item index="/access">{{ $t('nav.accessCode') }}</el-menu-item>
+          <!-- 问卷调查 (一级菜单) -->
+          <el-menu-item index="/surveys">{{ $t('nav.surveys') }}</el-menu-item>
+          <!-- 我的日志 (一级菜单) -->
           <el-menu-item index="/my-logs">{{ $t('nav.myLogs') }}</el-menu-item>
+          <!-- 提交反馈 (一级菜单) -->
+          <el-menu-item index="/feedback">{{ $t('nav.feedback') }}</el-menu-item>
         </el-menu>
       </div>
       <div class="header-right">
-        <el-tooltip :content="isDarkTheme ? $t('nav.switchToLight') : $t('nav.switchToDark')" placement="bottom">
-          <el-icon class="theme-toggle" @click="toggleTheme" :size="18">
-            <Moon v-if="isDarkTheme" />
-            <Sunny v-else />
-          </el-icon>
-        </el-tooltip>
         <el-switch v-model="isZh" active-text="中" inactive-text="EN" @change="switchLang" style="margin:0 16px" />
         <el-dropdown @command="handleCommand">
           <span class="user-info">
@@ -49,14 +48,13 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
-import { UserFilled, Moon, Sunny } from '@element-plus/icons-vue'
+import { UserFilled } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const { locale } = useI18n()
 const isZh = ref(locale.value === 'zh')
-const isDarkTheme = ref(!document.body.classList.contains('theme-light-cyan'))
 
 const activeMenu = computed(() => route.path)
 
@@ -64,17 +62,6 @@ function switchLang(val: string | number | boolean) {
   const lang = val ? 'zh' : 'en'
   locale.value = lang
   localStorage.setItem('locale', lang)
-}
-
-function toggleTheme() {
-  if (isDarkTheme.value) {
-    document.body.classList.add('theme-light-cyan')
-    localStorage.setItem('theme', 'light-cyan')
-  } else {
-    document.body.classList.remove('theme-light-cyan')
-    localStorage.setItem('theme', 'dark')
-  }
-  isDarkTheme.value = !isDarkTheme.value
 }
 
 function handleCommand(command: string) {
@@ -101,11 +88,11 @@ function handleCommand(command: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
-  background: var(--bg-color-header, rgba(0, 0, 0, 0.2));
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
+  background: var(--bg-color-header, rgba(10, 10, 10, 0.7));
   -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
   backdrop-filter: blur(var(--glass-blur, 20px));
-  box-shadow: inset 0 -1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 -1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.08));
 }
 
 .header-left {
@@ -119,7 +106,7 @@ function handleCommand(command: string) {
   font-size: 22px;
   font-weight: 900;
   letter-spacing: 2px;
-  background: linear-gradient(135deg, var(--text-color, #fff) 0%, var(--color-primary, #e63946) 50%, var(--text-color, #fff) 100%);
+  background: linear-gradient(135deg, var(--text-color, #ffffff) 0%, var(--color-primary, #e63946) 50%, var(--text-color, #ffffff) 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -133,7 +120,7 @@ function handleCommand(command: string) {
 }
 
 :deep(.el-menu--horizontal .el-menu-item) {
-  color: var(--text-color-secondary, #b0b0b0);
+  color: var(--text-color-secondary, #cccccc);
   border-bottom: 2px solid transparent;
   transition: all 0.3s ease;
 }
@@ -148,6 +135,23 @@ function handleCommand(command: string) {
   border-bottom-color: var(--color-primary, #e63946);
 }
 
+/* Horizontal sub-menu trigger (dropdown title) */
+:deep(.el-menu--horizontal .el-sub-menu__title) {
+  color: var(--text-color-secondary, #cccccc) !important;
+  border-bottom: 2px solid transparent;
+  transition: all 0.3s ease;
+}
+
+:deep(.el-menu--horizontal .el-sub-menu__title:hover) {
+  color: var(--color-primary, #e63946) !important;
+  background: transparent !important;
+}
+
+:deep(.el-menu--horizontal .el-sub-menu.is-active .el-sub-menu__title) {
+  color: var(--color-primary, #e63946) !important;
+  border-bottom-color: var(--color-primary, #e63946);
+}
+
 .header-right {
   display: flex;
   align-items: center;
@@ -158,7 +162,7 @@ function handleCommand(command: string) {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  color: var(--text-color, #f5f5f5);
+  color: var(--text-color, #ffffff);
   transition: color 0.3s;
 }
 
@@ -166,40 +170,11 @@ function handleCommand(command: string) {
   color: var(--color-primary, #e63946);
 }
 
-.theme-toggle {
-  cursor: pointer;
-  color: var(--text-color-secondary, #b0b0b0);
-  transition: color 0.3s;
-}
-
-.theme-toggle:hover {
-  color: var(--color-primary, #e63946);
-}
-
 .main-content {
-  background: transparent;
+  background: transparent !important;
   position: relative;
   z-index: 1;
+  color: var(--text-color, #ffffff);
 }
 </style>
 
-<style>
-/* theme-light-cyan overrides for UserLayout (non-scoped) */
-body.theme-light-cyan .user-layout .logo {
-  background: linear-gradient(135deg, #1a1a2e 0%, #00acc1 50%, #1a1a2e 100%) !important;
-  background-size: 200% auto !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  animation: shimmer 4s linear infinite;
-}
-
-body.theme-light-cyan .user-layout .el-menu--horizontal .el-menu-item:hover {
-  color: var(--color-primary, #00acc1) !important;
-}
-
-body.theme-light-cyan .user-layout .el-menu--horizontal .el-menu-item.is-active {
-  color: var(--color-primary, #00acc1) !important;
-  border-bottom-color: var(--color-primary, #00acc1);
-}
-</style>

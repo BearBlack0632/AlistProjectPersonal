@@ -126,10 +126,18 @@ func (h *AdminMonitorHandler) TunnelStatus(c *gin.Context) {
 	if running {
 		status = "running"
 	}
+
+	// Read auto-start preference
+	autoStart := false
+	if s, err := database.Store.Settings.GetByKey("tunnel_auto_start"); err == nil && s.Value == "true" {
+		autoStart = true
+	}
+
 	middleware.RespondSuccess(c, gin.H{
-		"running":    running,
-		"status":     status,
-		"tunnel_url": url,
+		"running":       running,
+		"status":        status,
+		"tunnel_url":    url,
+		"auto_start":    autoStart,
 	})
 }
 
@@ -150,6 +158,28 @@ func (h *AdminMonitorHandler) StopTunnel(c *gin.Context) {
 		return
 	}
 	middleware.RespondSuccess(c, gin.H{"message": "tunnel stopped"})
+}
+
+// SetTunnelAutoStart sets whether the tunnel should auto-start on server boot.
+func (h *AdminMonitorHandler) SetTunnelAutoStart(c *gin.Context) {
+	var req struct {
+		AutoStart bool `json:"auto_start"`
+	}
+	if err := middleware.BindJSON(c, &req); err != nil {
+		middleware.RespondError(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	val := "false"
+	if req.AutoStart {
+		val = "true"
+	}
+	if err := database.Store.Settings.SetByKey("tunnel_auto_start", val); err != nil {
+		middleware.RespondError(c, http.StatusInternalServerError, "failed to update auto_start setting")
+		return
+	}
+
+	middleware.RespondSuccess(c, gin.H{"auto_start": req.AutoStart})
 }
 
 // RecentAccess returns recent access records for monitoring.

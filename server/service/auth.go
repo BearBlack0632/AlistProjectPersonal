@@ -8,20 +8,22 @@ import (
 
 	"alist-gateway/database"
 	"alist-gateway/model"
+	"alist-gateway/pwenc"
 
 	"github.com/golang-jwt/jwt/v5"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type AuthService struct {
 	JWTSecret      []byte
 	JWTExpiryHours int
+	EncryptKey     string // AES-256 hex key for password encryption
 }
 
-func NewAuthService(secret string, expiryHours int) *AuthService {
+func NewAuthService(secret string, expiryHours int, encryptKey string) *AuthService {
 	return &AuthService{
 		JWTSecret:      []byte(secret),
 		JWTExpiryHours: expiryHours,
+		EncryptKey:     encryptKey,
 	}
 }
 
@@ -41,8 +43,21 @@ func (s *AuthService) Login(username, password string) (*LoginResult, error) {
 		return nil, errors.New("account is disabled")
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
-		return nil, errors.New("invalid credentials")
+	// Support migration: if password_hash is still a bcrypt hash, compare with bcrypt
+	if pwenc.IsBcryptHash(user.PasswordHash) {
+		// Legacy bcrypt comparison (for migration period)
+		if err := pwenc.CompareBcrypt(user.PasswordHash, password); err != nil {
+			return nil, errors.New("invalid credentials")
+		}
+	} else {
+		// New AES-encrypted password comparison
+		decrypted, err := pwenc.Decrypt(user.PasswordHash, s.EncryptKey)
+		if err != nil {
+			return nil, errors.New("invalid credentials")
+		}
+		if decrypted != password {
+			return nil, errors.New("invalid credentials")
+		}
 	}
 
 	return s.generateToken(user)
@@ -97,14 +112,14 @@ func (s *AuthService) Register(username, password string) (*model.User, error) {
 		return nil, errors.New("username already exists")
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	encrypted, err := pwenc.Encrypt(password, s.EncryptKey)
 	if err != nil {
 		return nil, err
 	}
 
 	user := &model.User{
 		Username:     username,
-		PasswordHash: string(hash),
+		PasswordHash: encrypted,
 		Role:         model.RoleUser,
 		Status:       model.StatusActive,
 	}
@@ -152,6 +167,11 @@ func (s *AuthService) RefreshToken(tokenStr string) (*LoginResult, error) {
 }
 
 func (s *AuthService) generateToken(user *model.User) (*LoginResult, error) {
+	return s.GenerateTokenForUser(user)
+}
+
+// GenerateTokenForUser generates a JWT token for the given user (exported for WeChat login).
+func (s *AuthService) GenerateTokenForUser(user *model.User) (*LoginResult, error) {
 	expiresAt := time.Now().Add(time.Duration(s.JWTExpiryHours) * time.Hour)
 
 	claims := jwt.MapClaims{
