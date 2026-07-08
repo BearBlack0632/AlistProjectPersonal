@@ -72,7 +72,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 	adminSurveyImportHandler := handler.NewSurveyImportHandler()
 	adminSurveyTemplateHandler := handler.NewSurveyTemplateHandler()
 	adminFeedbackHandler := handler.NewAdminFeedbackHandler()
-	filesHandler := handler.NewFilesHandler(alistClient, accessHandler)
+	filesHandler := handler.NewFilesHandler(alistClient, accessHandler, tunnelManager)
 	userHandler := handler.NewUserHandler(cfg.PasswordEncryptKey)
 	surveyHandler := handler.NewSurveyHandler()
 	feedbackHandler := handler.NewFeedbackHandler()
@@ -228,6 +228,7 @@ func Setup(cfg *config.Config, authService *service.AuthService, alistClient *se
 		files.GET("/download", filesHandler.Download)
 		files.GET("/preview", filesHandler.Preview)
 		files.GET("/proxy", filesHandler.Proxy)
+		files.GET("/redirect", filesHandler.Redirect)
 	}
 
 	// User routes (authenticated + sensitive rate limit)

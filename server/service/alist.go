@@ -419,8 +419,8 @@ func (c *AlistClient) ProxyDownload(path string, header http.Header) (*http.Resp
 	}
 
 	if resp.StatusCode >= 400 {
-		// Read error body for debugging
-		body, _ := io.ReadAll(resp.Body)
+		// P2-3: Read error body with size limit to prevent memory issues
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		resp.Body.Close()
 		log.Printf("[ERROR] ProxyDownload: Alist returned %d for URL %s, body: %s", resp.StatusCode, downloadURL, string(body))
 		// Return a synthetic response so the caller can see the status

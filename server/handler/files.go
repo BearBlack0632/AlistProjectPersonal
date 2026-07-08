@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"alist-gateway/database"
 	"alist-gateway/middleware"
@@ -22,10 +23,11 @@ import (
 type FilesHandler struct {
 	alistClient   *service.AlistClient
 	accessHandler *AccessHandler
+	tunnelManager *service.TunnelManager
 }
 
-func NewFilesHandler(alistClient *service.AlistClient, accessHandler *AccessHandler) *FilesHandler {
-	return &FilesHandler{alistClient: alistClient, accessHandler: accessHandler}
+func NewFilesHandler(alistClient *service.AlistClient, accessHandler *AccessHandler, tunnelManager *service.TunnelManager) *FilesHandler {
+	return &FilesHandler{alistClient: alistClient, accessHandler: accessHandler, tunnelManager: tunnelManager}
 }
 
 // extractAlistPath extracts the path portion from an alist_path value.
@@ -223,6 +225,14 @@ func (h *FilesHandler) Proxy(c *gin.Context) {
 
 	log.Printf("[DEBUG] Proxy: folder_id=%d, alist_path=%q", folderID, alistPath)
 
+	// P1-1: Clear the server WriteTimeout for this streaming response.
+	// The global 30s WriteTimeout would interrupt large video transfers.
+	// Rely on client disconnect and StreamClient idle timeout instead.
+	rc := http.NewResponseController(c.Writer)
+	_ = rc.SetWriteDeadline(time.Time{})
+
+	proxyStart := time.Now()
+
 	resp, err := h.alistClient.ProxyDownload(alistPath, c.Request.Header)
 	if err != nil {
 		log.Printf("[ERROR] ProxyDownload failed: folder_id=%d, path=%q, err=%v", folderID, alistPath, err)
@@ -282,29 +292,35 @@ func (h *FilesHandler) Proxy(c *gin.Context) {
 		c.Header("Cache-Control", "public, max-age=3600")
 	}
 
-	// Forward Content-Length when available for non-streaming responses
-	// This helps the browser show download progress
-	if cl := resp.Header.Get("Content-Length"); cl != "" && c.Query("download") == "1" {
+	// P2-1: Forward Content-Length when not in Cloudflare Tunnel mode.
+	// In tunnel mode the upstream Content-Length may not match what we deliver
+	// due to tunnel encoding, so we keep chunked transfer for safety.
+	tunnelActive := false
+	if h.tunnelManager != nil {
+		running, _ := h.tunnelManager.Status()
+		tunnelActive = running
+	}
+	if cl := resp.Header.Get("Content-Length"); cl != "" && !tunnelActive {
 		c.Header("Content-Length", cl)
 	}
 
-	// NOTE: We intentionally do NOT forward Content-Length or Content-Encoding
-	// from the upstream response. Since we are streaming through the Gateway
-	// (possibly through Cloudflare Tunnel), the upstream Content-Length may not
-	// match what we actually deliver. Go's http.ResponseWriter will use
-	// chunked Transfer-Encoding automatically.
-
-	// Use a 128KB buffer for efficient streaming (was 32KB)
+	// Use a 128KB buffer for efficient streaming
 	// Flush every 64KB to balance latency vs throughput
 	const bufSize = 128 * 1024
 	const flushThreshold = 64 * 1024
 	buf := make([]byte, bufSize)
 	written := 0
+	var streamErr error
 	for {
 		n, readErr := resp.Body.Read(buf)
 		if n > 0 {
-			c.Writer.Write(buf[:n])
 			written += n
+			if _, writeErr := c.Writer.Write(buf[:n]); writeErr != nil {
+				streamErr = writeErr
+				log.Printf("[METRIC] Proxy stream write error: folder_id=%d, path=%q, bytes=%d, duration=%s, err=%v",
+					folderID, alistPath, written, time.Since(proxyStart), writeErr)
+				break
+			}
 			if written >= flushThreshold {
 				c.Writer.Flush()
 				written = 0
@@ -315,11 +331,55 @@ func (h *FilesHandler) Proxy(c *gin.Context) {
 				c.Writer.Flush()
 			}
 			if readErr != io.EOF {
-				log.Printf("[ERROR] Proxy stream read error: %v", readErr)
+				streamErr = readErr
+				log.Printf("[METRIC] Proxy stream read error: folder_id=%d, path=%q, bytes=%d, duration=%s, err=%v",
+					folderID, alistPath, written, time.Since(proxyStart), readErr)
 			}
 			break
 		}
 	}
+
+	// P2-6: Transfer metrics logging
+	interruption := "complete"
+	if streamErr != nil {
+		interruption = streamErr.Error()
+	}
+	log.Printf("[METRIC] Proxy transfer: folder_id=%d, path=%q, bytes=%d, duration=%s, status=%s",
+		folderID, alistPath, written, time.Since(proxyStart), interruption)
+}
+
+// Redirect returns a 302 redirect to the AList signed download URL,
+// allowing the browser to connect directly to AList and bypassing the Gateway proxy.
+func (h *FilesHandler) Redirect(c *gin.Context) {
+	folderID, _ := strconv.ParseUint(c.Query("folder_id"), 10, 64)
+	path := c.Query("path")
+
+	if folderID == 0 || path == "" {
+		middleware.RespondError(c, http.StatusBadRequest, "folder_id and path are required")
+		return
+	}
+
+	if !h.checkAccess(c, uint(folderID)) {
+		return
+	}
+
+	rec, ok := database.Store.Folders.FindByID(uint(folderID))
+	if !ok {
+		middleware.RespondError(c, http.StatusNotFound, "folder not found")
+		return
+	}
+	folder := database.Store.Folders.ToModel(rec)
+
+	alistPath := extractAlistPath(folder.AlistPath) + "/" + strings.TrimLeft(path, "/")
+
+	downloadURL, err := h.alistClient.GetDownloadURL(alistPath)
+	if err != nil {
+		log.Printf("[ERROR] Redirect: GetDownloadURL failed: folder_id=%d, path=%q, err=%v", folderID, alistPath, err)
+		middleware.RespondError(c, http.StatusInternalServerError, fmt.Sprintf("failed to get download URL: %v", err))
+		return
+	}
+
+	c.Redirect(http.StatusFound, downloadURL)
 }
 
 // checkAccess verifies the user has access to the folder
